@@ -24,7 +24,7 @@ foreach ([
     'IPS_KERNELSTARTED' => 10001, 'IPS_KERNELSHUTDOWN' => 10002,
     'IM_CHANGESTATUS' => 10505, 'IM_CHANGESETTINGS' => 10506,
     'VM_UPDATE' => 10603, 'VM_DELETE' => 10602,
-    'KL_MESSAGE' => 10201, 'KL_SUCCESS' => 10202, 'KL_NOTIFY' => 10203, 'KL_WARNING' => 10204, 'KL_ERROR' => 10206, 'KL_DEBUG' => 10207,
+    'KL_MESSAGE' => 10201, 'KL_SUCCESS' => 10202, 'KL_NOTIFY' => 10203, 'KL_WARNING' => 10204, 'KL_ERROR' => 10205, 'KL_DEBUG' => 10206,
     'VARIABLETYPE_BOOLEAN' => 0, 'VARIABLETYPE_INTEGER' => 1, 'VARIABLETYPE_FLOAT' => 2, 'VARIABLETYPE_STRING' => 3,
     'VARIABLE_PRESENTATION_VALUE_PRESENTATION' => '{3319437D-7CDE-699D-750A-3C6A3841FA75}',
     'VARIABLE_PRESENTATION_ENUMERATION' => '{52D9E126-D7D2-2CBB-5E62-4CF7BA7C5D82}',
@@ -51,7 +51,7 @@ final class Stub
     {
         $info = json_decode(file_get_contents($dir . '/module.json'), true, 512, JSON_THROW_ON_ERROR);
         require_once $dir . '/module.php';
-        $class = $info['name'];
+        $class = str_replace(' ', '', $info['name']);   // Symcon: Leerzeichen im Modulnamen fallen im Klassennamen weg
         $prefix = $info['prefix'];
         foreach ((new ReflectionClass($class))->getMethods(ReflectionMethod::IS_PUBLIC) as $m) {
             if ($m->getDeclaringClass()->getName() !== $class || str_starts_with($m->getName(), '__')) {
@@ -291,6 +291,23 @@ class IPSModule
                 throw new Exception("Variable $ident existiert mit anderem Typ");
             }
         }
+        // wie Symcon: unbekannte Unterparameter in OPTIONS/INTERVALS der Wertanzeige brechen ab (Doku, geprüft 09.12.2026)
+        if (is_array($profile) && ($profile['PRESENTATION'] ?? null) === VARIABLE_PRESENTATION_VALUE_PRESENTATION) {
+            $allowed = [
+                'OPTIONS'   => ['Value', 'Caption', 'IconActive', 'IconValue', 'ColorActive', 'ColorValue'],
+                'INTERVALS' => ['IntervalMinValue', 'IntervalMaxValue', 'ConstantActive', 'ConstantValue', 'ConversionFactor',
+                    'PrefixActive', 'PrefixValue', 'SuffixActive', 'SuffixValue', 'DigitsActive', 'DigitsValue',
+                    'IconActive', 'IconValue', 'ColorActive', 'ColorValue']
+            ];
+            foreach ($allowed as $param => $keys) {
+                foreach ((array) json_decode((string) ($profile[$param] ?? '[]'), true) as $entry) {
+                    $unknown = array_diff(array_keys((array) $entry), $keys);
+                    if ($unknown) {
+                        throw new Exception("Der Eintrag im Parameter $param enthält unbekannte Unterparameter: " . implode(', ', $unknown));
+                    }
+                }
+            }
+        }
         if (is_array($profile) && isset($profile['OPTIONS']) && !is_string($profile['OPTIONS'])) {
             Stub::Log("[WARNUNG] Darstellung von '$ident': OPTIONS muss ein JSON-String sein");
         }
@@ -356,7 +373,15 @@ class IPSModule
     protected function SetStatus($s) { Stub::$objects[$this->InstanceID]['status'] = $s; }
     protected function GetStatus() { return Stub::$objects[$this->InstanceID]['status']; }
     protected function SendDebug($title, $msg, $fmt) { Stub::Log("[DEBUG {$this->InstanceID}] $title: " . (is_string($msg) ? $msg : json_encode($msg))); }
-    protected function LogMessage($msg, $type) { Stub::Log("[LOG {$this->InstanceID}] $msg"); }
+    /** Wie Symcon: Module dürfen nur diese Typen schreiben – KL_SUCCESS wirft „Unsupported message type“ und bricht ab */
+    protected function LogMessage($msg, $type)
+    {
+        $names = [KL_MESSAGE => 'MESSAGE', KL_NOTIFY => 'NOTIFY', KL_WARNING => 'WARNING', KL_ERROR => 'ERROR', KL_DEBUG => 'DEBUG'];
+        if (!isset($names[$type])) {
+            throw new Exception('Warning: Unsupported message type');
+        }
+        Stub::Log("[LOG {$this->InstanceID}] [{$names[$type]}] $msg");
+    }
 
     // Formular
     protected function UpdateFormField($field, $param, $value) { $this->formFields[$field][$param] = $value; }

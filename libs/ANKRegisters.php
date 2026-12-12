@@ -267,4 +267,145 @@ final class ANKRegisters
         }
         return self::PRODUCT_CODES[$code] ?? null;
     }
+
+    // ================================================================ Smart Meter Gen 2
+    // Quelle: offizielle Home-Assistant-Integration, config/42bcf12f…yaml (Commit 4fc7535, 24.11.2026).
+    // Eigenes Gerät mit eigener IP, Input-Register (FC 04), 32-Bit-Werte höherwertiges Wort zuerst.
+
+    /** Blöcke: Name => [Start, Anzahl] (alle Input-Register) */
+    public const METER_BLOCKS = [
+        'a' => [10620, 28],   // 10620–10647
+        'b' => [10648, 48],   // 10648–10695
+        'c' => [10696, 17]    // 10696–10712
+    ];
+
+    /** Zählertyp (10630) */
+    public const METER_TYPES = [1 => 'Einphasig', 2 => 'Dreiphasig'];
+
+    /**
+     * Werte: Ident => [Name, Register, Typ, Teiler, Darstellung, Position, Standard]
+     * Typen: u16, i16, i32, u32, str<n>, ver. Standard: true / false / 'phase23' (aus bei einphasigem Zähler).
+     * Leistung: positiv = Bezug aus dem Netz, negativ = Einspeisung (an der Anlage zu bestätigen).
+     */
+    public const METER_VALUES = [
+        'Power'         => ['Leistung gesamt', 10644, 'i32', 1, 'W', 10, true],
+        'PowerL1'       => ['Leistung L1', 10638, 'i32', 1, 'W', 11, true],
+        'PowerL2'       => ['Leistung L2', 10640, 'i32', 1, 'W', 12, 'phase23'],
+        'PowerL3'       => ['Leistung L3', 10642, 'i32', 1, 'W', 13, 'phase23'],
+        'ReactivePower' => ['Blindleistung gesamt', 10646, 'i32', 1, 'var', 14, false],
+        'PowerFactor'   => ['Leistungsfaktor', 10648, 'i16', 1000, 'pf', 15, false],
+        'CurrentL1'     => ['Strom L1', 10635, 'i16', 100, 'A', 20, false],
+        'CurrentL2'     => ['Strom L2', 10636, 'i16', 100, 'A', 21, false],
+        'CurrentL3'     => ['Strom L3', 10637, 'i16', 100, 'A', 22, false],
+        'VoltageL1'     => ['Spannung L1', 10632, 'u16', 10, 'V', 23, false],
+        'VoltageL2'     => ['Spannung L2', 10633, 'u16', 10, 'V', 24, false],
+        'VoltageL3'     => ['Spannung L3', 10634, 'u16', 10, 'V', 25, false],
+        'ImportEnergy'  => ['Bezug gesamt', 10656, 'u32', 10, 'kWh', 30, true],
+        'ExportEnergy'  => ['Einspeisung gesamt', 10664, 'u32', 10, 'kWh', 31, true],
+        'ImportL1'      => ['Bezug L1', 10650, 'u32', 10, 'kWh', 32, false],
+        'ImportL2'      => ['Bezug L2', 10652, 'u32', 10, 'kWh', 33, false],
+        'ImportL3'      => ['Bezug L3', 10654, 'u32', 10, 'kWh', 34, false],
+        'ExportL1'      => ['Einspeisung L1', 10658, 'u32', 10, 'kWh', 35, false],
+        'ExportL2'      => ['Einspeisung L2', 10660, 'u32', 10, 'kWh', 36, false],
+        'ExportL3'      => ['Einspeisung L3', 10662, 'u32', 10, 'kWh', 37, false],
+        // Zweiter Messkanal („secondary“ in der Anker-Integration)
+        'Power2'        => ['2. Kanal: Leistung gesamt', 10675, 'i32', 1, 'W', 50, false],
+        'Power2L1'      => ['2. Kanal: Leistung L1', 10669, 'i32', 1, 'W', 51, false],
+        'Power2L2'      => ['2. Kanal: Leistung L2', 10671, 'i32', 1, 'W', 52, false],
+        'Power2L3'      => ['2. Kanal: Leistung L3', 10673, 'i32', 1, 'W', 53, false],
+        'Reactive2'     => ['2. Kanal: Blindleistung', 10677, 'i32', 1, 'var', 54, false],
+        'PowerFactor2'  => ['2. Kanal: Leistungsfaktor', 10679, 'i16', 1000, 'pf', 55, false],
+        'Current2L1'    => ['2. Kanal: Strom L1', 10666, 'i16', 100, 'A', 56, false],
+        'Current2L2'    => ['2. Kanal: Strom L2', 10667, 'i16', 100, 'A', 57, false],
+        'Current2L3'    => ['2. Kanal: Strom L3', 10668, 'i16', 100, 'A', 58, false],
+        'Import2'       => ['2. Kanal: Bezug gesamt', 10686, 'u32', 10, 'kWh', 60, false],
+        'Export2'       => ['2. Kanal: Einspeisung gesamt', 10694, 'u32', 10, 'kWh', 61, false],
+        // Gerät
+        'MeterType'     => ['Zählertyp', 10630, 'u16', 1, 'metertype', 80, true],
+        'Model'         => ['Modell', 10620, 'str10', 1, 'text', 81, true],
+        'Serial'        => ['Seriennummer', 10702, 'str10', 1, 'text', 82, true],
+        'Firmware'      => ['Firmware', 10696, 'ver', 1, 'text', 83, true]
+    ];
+
+    /** Produktkürzel aus der Seriennummer des Zählers */
+    public const METER_CODES = ['DNSL' => 'Anker SOLIX Smart Meter Gen 2', 'DNSM' => 'Anker SOLIX Smart Meter Gen 2'];
+
+    // ================================================================ Smart Plug Gen 2
+    // Quelle: offizielle Home-Assistant-Integration, config/575f7939…yaml (Commit 4fc7535, 24.11.2026),
+    // dort ab Firmware 0.0.8.4. Input-Register (FC 04); Schalten über Holding-Register 30047 (FC 06).
+
+    public const PLUG_BLOCKS = [
+        'a' => [30000, 38],   // 30000–30037
+        'm' => [32768, 5]     // 32768–32772 (Modellkürzel)
+    ];
+
+    public const PLUG_REG_SWITCH = 30047;      // schreiben: 0 aus, 1 ein
+    public const PLUG_REG_STATE = 30029;       // lesen: 0 aus, 1 ein
+
+    /** Werte: Ident => [Name, Register, Typ, Teiler, Darstellung, Position, Standard] */
+    public const PLUG_VALUES = [
+        'Power'       => ['Leistung', 30030, 'u16', 10, 'W1', 11, true],
+        'Voltage'     => ['Spannung', 30031, 'u16', 10, 'V', 12, false],
+        'Current'     => ['Strom', 30032, 'u16', 100, 'A', 13, false],
+        'Energy'      => ['Energie gesamt', 30033, 'u32', 1000, 'kWh3', 14, true],
+        'Temperature' => ['Temperatur', 30037, 'i16', 10, '°C', 15, true],
+        'Model'       => ['Modell', 32768, 'str5', 1, 'text', 80, true],
+        'Serial'      => ['Seriennummer', 30005, 'str12', 1, 'text', 81, true],
+        'Firmware'    => ['Firmware', 30017, 'str6', 1, 'text', 82, true],
+        'Hardware'    => ['Hardware', 30023, 'str6', 1, 'text', 83, false]
+    ];
+
+    public const PLUG_CODES = ['QNA' => 'Anker SOLIX Smart Plug Gen 2'];
+
+    /** Produktname aus einer Seriennummer (Kürzel ab dem 4. Zeichen, 3 oder 4 Zeichen lang) */
+    public static function NameFromSerial(string $serial, array $codes): string
+    {
+        $serial = trim($serial);
+        // Anker-Integration: 16 Zeichen → 3er-Kürzel, 17 Zeichen → 4er-Kürzel (jeweils ab dem 4. Zeichen)
+        $lengths = strlen($serial) === 16 ? [3] : (strlen($serial) === 17 ? [4] : [4, 3]);
+        foreach ($lengths as $length) {
+            $code = substr($serial, 3, $length);
+            if (isset($codes[$code])) {
+                return $codes[$code];
+            }
+        }
+        return '';
+    }
+
+    /** Werte eines Blocks nach Typ umrechnen (gemeinsam für Smart Meter und Smart Plug, höherwertiges Wort zuerst) */
+    public static function Decode(array $words, int $offset, string $type)
+    {
+        switch ($type) {
+            case 'u16':
+                return $words[$offset] ?? 0;
+            case 'i16':
+                $value = $words[$offset] ?? 0;
+                return $value >= 0x8000 ? $value - 0x10000 : $value;
+            case 'i32':
+                $high = $words[$offset] ?? 0;
+                if ($high >= 0x8000) {
+                    $high -= 0x10000;
+                }
+                return $high * 65536 + ($words[$offset + 1] ?? 0);
+            case 'u32':
+                return ($words[$offset] ?? 0) * 65536 + ($words[$offset + 1] ?? 0);
+            case 'ver':
+                $high = $words[$offset] ?? 0;
+                $low = $words[$offset + 1] ?? 0;
+                return sprintf('%d.%d.%d.%d', ($high >> 8) & 0xFF, $high & 0xFF, ($low >> 8) & 0xFF, $low & 0xFF);
+            default:   // str<n>
+                $text = '';
+                $count = (int) substr($type, 3);
+                for ($i = 0; $i < $count; $i++) {
+                    $word = $words[$offset + $i] ?? 0;
+                    $text .= chr(($word >> 8) & 0xFF) . chr($word & 0xFF);
+                }
+                $end = strpos($text, "\0");
+                if ($end !== false) {
+                    $text = substr($text, 0, $end);
+                }
+                return trim((string) preg_replace('/[^\x20-\x7E]/', '', $text));
+        }
+    }
+
 }

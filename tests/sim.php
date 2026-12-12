@@ -406,10 +406,10 @@ check('Verbindung wieder da', ANK_Update($id), true);
 echo "10 Darstellungen (Schlüssel wie Symcon 9.1 sie annimmt)\n";
 $allowed = [
     'enum'     => ['Value', 'Caption', 'IconActive', 'IconValue', 'Color'],
-    'options'  => ['Value', 'Caption', 'IconActive', 'IconValue', 'ColorActive', 'ColorValue', 'ContentColorActive', 'ContentColorValue'],
+    'options'  => ['Value', 'Caption', 'IconActive', 'IconValue', 'ColorActive', 'ColorValue'],
     'interval' => ['IntervalMinValue', 'IntervalMaxValue', 'ConstantActive', 'ConstantValue', 'ConversionFactor',
         'PrefixActive', 'PrefixValue', 'SuffixActive', 'SuffixValue', 'DigitsActive', 'DigitsValue',
-        'IconActive', 'IconValue', 'ColorActive', 'ColorValue', 'ContentColorActive', 'ContentColorValue']
+        'IconActive', 'IconValue', 'ColorActive', 'ColorValue']
 ];
 $checked = 0;
 $bad = [];

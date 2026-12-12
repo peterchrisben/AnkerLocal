@@ -2,7 +2,9 @@
 
 Bindet Anker-SOLIX-Speicher **rein lokal** in Symcon ein – über Modbus TCP (ModBus Gateway von Symcon) im eigenen Netz, ohne Cloud und ohne Anker-Konto. Das Modul liest die Werte des Speichers und kann ihn auf Wunsch steuern: von Hand laden oder entladen, über einen eingebauten Regler auf eine Ziel-Netzleistung führen (Überschussladen / Nulleinspeisung) oder die Leistung von einem eigenen Energiemanager vorgeben lassen.
 
-**Aktuelle Version:** 1.0 Build 4 (22.11.2026) – **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
+Dazu kommen zwei kleine Module für den **Smart Meter Gen 2** (Zähler, nur lesen) und den **Smart Plug Gen 2** (Steckdose, lesen und schalten).
+
+**Aktuelle Version:** 1.0 Build 5 (12.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
 
 ## Inhalt
 
@@ -16,17 +18,21 @@ Bindet Anker-SOLIX-Speicher **rein lokal** in Symcon ein – über Modbus TCP (M
 8. [Einstellungen im Formular](#8-einstellungen-im-formular)
 9. [Funktionen für Skripte](#9-funktionen-für-skripte)
 10. [Was man wissen sollte](#10-was-man-wissen-sollte)
-11. [Technik und Quellen](#11-technik-und-quellen)
+11. [Smart Meter Gen 2](#11-smart-meter-gen-2)
+12. [Smart Plug Gen 2](#12-smart-plug-gen-2)
+13. [Technik und Quellen](#13-technik-und-quellen)
 
 ## 1 Unterstützte Geräte
 
 | Gerät | Stand |
 |---|---|
-| Anker SOLIX Solarbank Max AC | Registerkarte hinterlegt, ungetestet |
+| Anker SOLIX Solarbank Max AC | getestet (Firmware 1.0.2.23): Lesen, Laden, Entladen, Rückgabe an Anker |
 | Anker SOLIX Solarbank Max | gleiche Registerkarte, ungetestet |
 | Anker SOLIX XE AC / XE | gleiche Registerkarte, ungetestet |
 | Anker SOLIX Solarbank 4 E5000 Pro | gleiche Registerkarte, ungetestet |
 | Anker SOLIX X1-Serie (X1-H3.68K-S … X1-H12K-T) | eigene Registerkarte nach dem Anker-Protokoll V1.0.0, ungetestet |
+| Anker SOLIX Smart Meter Gen 2 | eigenes Modul **AnkerLocal SmartMeter** (nur lesen), ungetestet |
+| Anker SOLIX Smart Plug Gen 2 (ab Firmware 0.0.8.4) | eigenes Modul **AnkerLocal SmartPlug** (lesen und schalten), ungetestet |
 
 Die Solarbank- und XE-Speicher haben laut der offiziellen Home-Assistant-Integration von Anker dieselben Register. Die X1 ist ähnlich aufgebaut, kodiert die Werte aber anders und liefert mehr.
 
@@ -42,7 +48,7 @@ Das Modul erkennt das Gerät bei der ersten Abfrage selbst (X1 am Modellnamen, d
 
 Für diese Geräte gibt es im Module Store das Modul **„Anker Solix“**, das über die Anker-Cloud arbeitet.
 
-**Noch nicht umgesetzt:** Smart Meter Gen 2 und Smart Plug (eigene Register), V1-Wallbox, mehrere X1 im Verbund.
+**Noch nicht umgesetzt:** V1-Wallbox, mehrere X1 im Verbund.
 
 ## 2 Voraussetzungen
 
@@ -113,6 +119,13 @@ Für die Regelung „Netzregelung“ braucht das Modul die Leistung am Netzansch
 Unter der Auswahl zeigt das Formular, was das Modul gerade aus der Variable liest („+350 W (Bezug)“). Stimmt das nicht mit der Wirklichkeit überein, ist Vorzeichen oder Einheit falsch.
 
 Der Regler arbeitet im Takt der Abfrage (Standard alle 5 Sekunden) und reagiert nur auf einen neuen Messwert.
+
+### Brauche ich die Netzregelung?
+
+- **Du hast einen Anker Smart Meter am Speicher und willst einfach Nulleinspeisung:** Nein. Lass die Steuerung auf **Anker** (Betriebsart Eigenverbrauch oder Smart) – das regelt der Speicher mit seinem Zähler selbst und schneller. Bei „Manuell“ beachtet der Speicher den Anker-Zähler nicht.
+- **Du hast keinen Anker-Zähler** (Speicher ohne eigene Messung, Netzleistung kommt von Wechselrichter, Shelly, KNX …): Ja, dafür ist die Netzregelung da.
+- **Du willst andere Regeln als Anker:** z. B. nur Überschuss laden und nie entladen, eine Ziel-Netzleistung ungleich 0, das Entladen sperren, während das Auto lädt, oder je nach Tageszeit zwischen „Anker“ und „Manuell“ umschalten. Dann Netzregelung bzw. Steuerung per Skript.
+- **Du hast einen eigenen Energiemanager:** Regelung **Extern** – der Energiemanager gibt die Leistung vor (`ANK_SetPower`).
 
 ## 6 Grenzen und Sicherheit
 
@@ -187,14 +200,14 @@ Die Bedien-Variablen (bis „Regelung – Hinweis“) und „Erreichbar“ gibt 
 | Steuerung | Steuerung erlauben | aus |
 | | Beim Wechsel auf „Manuell“ mit „Pause“ beginnen | an |
 | | Bei ausbleibender Netzleistung / Vorgabe zurück auf „Anker“ | aus (= 0 Watt) |
-| | Externe Vorgabe gilt höchstens (Sekunden) | 60 |
+| | Externe Vorgabe gilt (Sekunden, 0 = unbegrenzt) | 60 |
 | | Obergrenze der Schieberegler (Watt) | 3500 |
-| | Nur X1 – Wächter im Gerät (Sekunden) | 0 (= nicht ändern, Werkswert 1800) |
+| | Nur X1: Wächter im Gerät (Sekunden) | 0 (= nicht ändern, Werkswert 1800) |
 | Netzregelung | Variable, Vorzeichen, Einheit, Richtung | –, Bezug positiv, Watt, beide |
 | | Ziel-Netzleistung, Nicht nachregeln unter, Regelstärke, zu alt nach | 0 W, 20 W, 70 %, 120 s |
 | Grenzen | Mindestleistung Laden / Entladen | 100 W / 100 W |
 | | Unter der Mindestleistung | nichts tun |
-| | Entladen nur über / Laden nur unter Ladezustand | 0 % / 100 % (= aus) |
+| | Entladen nur über / Laden nur unter (Ladezustand in Prozent) | 0 % / 100 % (= aus) |
 | Werte auswählen | je Messwert ein Häkchen, „Alle anhaken“ / „Alle Häkchen entfernen“ | je nach Gerät |
 | Abfrage | Abfrage und Regelung, Geräteinfo, Fehler melden nach | 5 s, 60 s, 3 Versuchen |
 
@@ -236,19 +249,71 @@ Alle Schreibfunktionen verlangen das Häkchen „Steuerung erlauben“.
 
 ## Fehlersuche
 
-- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 4) vom 22.11.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
+- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 5) vom 12.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
 - Rechtsklick auf die Instanz → **Debug** zeigt jede Anfrage, jede Antwort und jeden Schreibbefehl. Bei Problemen bitte diesen Ausschnitt mitschicken.
 
-## 11 Technik und Quellen
+## 11 Smart Meter Gen 2
+
+Modul **AnkerLocal SmartMeter** für den Anker SOLIX Smart Meter Gen 2. Es liest nur – geschrieben wird an den Zähler nichts.
+
+**Wozu?** Damit die Werte des Zählers in Symcon stehen: zum Anzeigen, Archivieren, für die Energieauswertung oder für eigene Logik (z. B. Wallbox-Überschuss). Für Nulleinspeisung mit dem Anker-Zähler braucht es das Modul nicht – das macht der Speicher bei Steuerung „Anker“ selbst (siehe „Brauche ich die Netzregelung?“ in Abschnitt 5).
+
+**Einrichtung:**
+
+1. In der Anker-App beim Zähler „Modbus TCP“ einschalten; dort steht auch seine IP-Adresse (im Router fest vergeben).
+2. Instanz hinzufügen → **AnkerLocal Smart Meter (Zähler)**. Der Zähler hat seine eigene IP-Adresse, braucht also ein **eigenes ModBus Gateway** – „neu anlegen“ wählen, nicht das Gateway des Speichers.
+3. Unten unter **Verbindung einstellen** die IP-Adresse eintragen (Port 502, Geräte-ID 1), **Übernehmen**, dann **Verbindung prüfen**.
+
+**Werte** (unter **Werte auswählen** einzeln an- und abwählbar, Standard fett):
+
+| Variable | Bedeutung |
+|---|---|
+| **Leistung gesamt**, **Leistung L1**, **L2**, **L3** | Watt, plus = Bezug, minus = Einspeisung |
+| Blindleistung gesamt, Leistungsfaktor | |
+| Strom L1–L3, Spannung L1–L3 | Ampere (mit Vorzeichen), Volt |
+| **Bezug gesamt**, **Einspeisung gesamt** | kWh |
+| Bezug / Einspeisung je Phase | kWh |
+| 2. Kanal: Leistung, Strom, Bezug, Einspeisung … | zweiter Messkanal des Zählers (falls verwendet) |
+| **Zählertyp**, **Modell**, **Seriennummer**, **Firmware** | Geräteinfo |
+| Erreichbar | Ja / Nein (immer da) |
+
+Meldet der Zähler „einphasig“, sind L2 und L3 von vornherein abgewählt. Das Vorzeichen „plus = Bezug“ ist aus den Unterlagen übernommen und noch nicht am Gerät bestätigt: Zeigt die Leistung bei Einspeisung einen positiven Wert, unter **Vorzeichen** das Häkchen „Vorzeichen der Leistung umdrehen“ setzen.
+
+**Funktionen:** `ANKM_Update`, `ANKM_GetSummary` (JSON mit Leistung, Phasen, Zählerständen), `ANKM_TestConnection`, `ANKM_SetConnection`, `ANKM_SelectAllValues`, `ANKM_ReadRegisters` – jeweils wie beim Speicher.
+
+## 12 Smart Plug Gen 2
+
+Modul **AnkerLocal SmartPlug** für die Anker SOLIX Smart Plug Gen 2 (lokales Modbus ab Firmware 0.0.8.4).
+
+**Einrichtung** wie beim Zähler: In der Anker-App „Modbus TCP“ einschalten, Instanz **AnkerLocal Smart Plug (Steckdose)** mit eigenem ModBus Gateway anlegen, IP-Adresse eintragen, **Verbindung prüfen**. Zum Schalten unter **Schalten** das Häkchen **Schalten erlauben** setzen – ohne das Häkchen zeigt die Variable „Schalter“ nur den Zustand.
+
+**Werte:**
+
+| Variable | Bedeutung |
+|---|---|
+| **Schalter** | Ein / Aus – mit „Schalten erlauben“ schaltbar (immer da) |
+| **Leistung** | Watt |
+| Spannung, Strom | Volt, Ampere |
+| **Energie gesamt** | kWh |
+| **Temperatur** | °C – erst ab Firmware 0.0.7.0, bei älterer Firmware wird sie nicht angeboten |
+| **Modell**, **Seriennummer**, **Firmware**, Hardware | Geräteinfo |
+| Erreichbar | Ja / Nein (immer da) |
+
+Nach dem Schalten liest das Modul den Zustand zurück; klappt das Schalten nicht, kommt eine Fehlermeldung.
+
+**Funktionen:** `ANKP_SetSwitch(int $id, bool $On): bool` (verlangt „Schalten erlauben“), `ANKP_Update`, `ANKP_GetSummary`, `ANKP_TestConnection`, `ANKP_SetConnection`, `ANKP_SelectAllValues`, `ANKP_ReadRegisters`.
+
+## 13 Technik und Quellen
 
 - Modbus TCP über das ModBus Gateway von Symcon (das Gateway hält die Verbindung), Geräte-ID 1, Werte Big-Endian. Lesen mit Funktion 3/4, Schreiben mit Funktion 6 (Betriebsart) und 16 (Leistungsvorgabe).
 - Betriebsart: Holding-Register 10064 (3 = Fremdsteuerung). Leistungsvorgabe: Holding-Register 10071, 32 Bit mit Vorzeichen, **am Gerät** negativ = Laden, positiv = Entladen. Das Modul dreht das Vorzeichen um (plus = Laden). Das gilt für beide Gerätefamilien.
 - Unterschied in der Kodierung: Solarbank / XE schicken bei 32-Bit-Werten das höherwertige Wort zuerst, die X1 das niederwertige (auch bei Texten ist die Byte-Reihenfolge vertauscht). Das Modul richtet sich nach der erkannten Familie.
 - Die Registerkarten stehen in `libs/ANKRegisters.php`.
-- Quellen Solarbank / XE: die offizielle Home-Assistant-Integration [anker-charging/ha-anker-solix-official](https://github.com/anker-charging/ha-anker-solix-official) (MIT-Lizenz, Stand 29.10.2026) und das evcc-Template `anker-solix-solarbank-max-ac`.
+- Smart Meter Gen 2: Input-Register 10620–10712 (Leistung 32 Bit mit Vorzeichen, Zählerstände in 0,1 kWh). Smart Plug Gen 2: Input-Register 30000–30037, Schalten über Holding-Register 30047 (0 aus, 1 ein, Funktion 6), Zustand in 30029. Produktname jeweils aus der Seriennummer (Kürzel DNSL/DNSM bzw. QNA).
+- Quellen Solarbank / XE, Smart Meter, Smart Plug: die offizielle Home-Assistant-Integration [anker-charging/ha-anker-solix-official](https://github.com/anker-charging/ha-anker-solix-official) (MIT-Lizenz, Stand 24.11.2026) und das evcc-Template `anker-solix-solarbank-max-ac`.
 - Quellen X1: „Anker SOLIX X1 Series Modbus Protocol“ V1.0.0 vom 07.08.2025 (Anker) und das Community-Projekt [afewyards/anker-x1-ha](https://github.com/afewyards/anker-x1-ha) (Stand 05.11.2026, an einer X1-H12K-T getestet) – von dort stammen die Abweichungen des echten Geräts vom Dokument.
 - Aus den Quellen stammen nur Registeradressen, Wertebedeutungen und Erfahrungen, kein Programmcode.
-- Tests ohne Gerät: `php tests/sim.php` (Speicher und Gateway sind in `tests/fake_anker.php` nachgebaut).
+- Tests ohne Gerät: `php tests/sim.php` (Speicher) und `php tests/sim_devices.php` (Zähler, Steckdose); Geräte und Gateway sind in `tests/fake_anker.php` nachgebaut.
 
 ## Lizenz
 

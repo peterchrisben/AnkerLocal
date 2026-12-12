@@ -1,0 +1,229 @@
+{
+  "elements": [
+    {
+      "type": "Label",
+      "name": "Overview",
+      "caption": ""
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelSetup",
+      "caption": "Einrichtung",
+      "expanded": true,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Für den Anker SOLIX Smart Plug Gen 2 (Firmware 0.0.8.4 oder neuer). Vorher in der Anker-App bei der Steckdose „Modbus TCP“ einschalten; dort steht auch ihre IP-Adresse."
+        },
+        {
+          "type": "Label",
+          "name": "ConnState",
+          "caption": ""
+        },
+        {
+          "type": "Label",
+          "caption": "Die Verbindung läuft über ein eigenes ModBus Gateway von Symcon. IP-Adresse, Port und Geräte-ID trägst du ganz unten unter „Verbindung einstellen“ ein."
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelControl",
+      "caption": "Schalten",
+      "expanded": true,
+      "items": [
+        {
+          "type": "CheckBox",
+          "name": "AllowControl",
+          "caption": "Schalten erlauben"
+        },
+        {
+          "type": "Label",
+          "caption": "Ohne Häkchen zeigt die Variable „Schalter“ nur den Zustand an."
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelValues",
+      "caption": "Werte auswählen",
+      "expanded": true,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Ohne Häkchen wird die Variable nicht angelegt bzw. entfernt. Variablen, die im Archiv aufgezeichnet werden, bleiben erhalten – erst die Archivierung ausschalten. Wirksam nach „Änderungen übernehmen“."
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Alle anhaken",
+              "onClick": "ANKP_SelectAllValues($id, true);"
+            },
+            {
+              "type": "Button",
+              "caption": "Alle Häkchen entfernen",
+              "onClick": "ANKP_SelectAllValues($id, false);"
+            }
+          ]
+        },
+        {
+          "type": "List",
+          "name": "ValueSelection",
+          "rowCount": 12,
+          "add": false,
+          "delete": false,
+          "loadValuesFromConfiguration": false,
+          "columns": [
+            {
+              "caption": "Anzeigen",
+              "name": "Show",
+              "width": "110px",
+              "edit": {
+                "type": "CheckBox"
+              }
+            },
+            {
+              "caption": "Wert",
+              "name": "Name",
+              "width": "auto"
+            },
+            {
+              "caption": "Aktuell",
+              "name": "Value",
+              "width": "200px"
+            },
+            {
+              "caption": "Archiv",
+              "name": "Archive",
+              "width": "240px"
+            },
+            {
+              "caption": "Ident",
+              "name": "Ident",
+              "width": "0px",
+              "visible": false,
+              "save": true
+            }
+          ],
+          "values": []
+        }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Abfrage",
+      "expanded": false,
+      "items": [
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "NumberSpinner",
+              "name": "Interval",
+              "caption": "Abfrage alle (Sekunden)",
+              "minimum": 2,
+              "maximum": 3600,
+              "width": "240px"
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "FailLimit",
+              "caption": "Fehler melden nach (Versuchen)",
+              "minimum": 1,
+              "maximum": 100,
+              "width": "260px"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "ExpansionPanel",
+      "name": "PanelConn",
+      "caption": "Verbindung einstellen (IP-Adresse, Port, Geräte-ID)",
+      "expanded": true,
+      "items": [
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "ValidationTextBox",
+              "name": "ConnHost",
+              "caption": "IP-Adresse der Steckdose",
+              "width": "260px",
+              "value": ""
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "ConnPort",
+              "caption": "Port",
+              "minimum": 1,
+              "maximum": 65535,
+              "width": "140px",
+              "value": 502
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "ConnDevice",
+              "caption": "Geräte-ID",
+              "minimum": 1,
+              "maximum": 247,
+              "width": "140px",
+              "value": 1
+            },
+            {
+              "type": "Button",
+              "caption": "Übernehmen",
+              "onClick": "ANKP_SetConnection($id, $ConnHost, $ConnPort, $ConnDevice);"
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Port 502 und Geräte-ID 1 sind der Normalfall. Die Werte werden in den Client Socket und das ModBus Gateway dieser Instanz geschrieben."
+        },
+        {
+          "type": "Label",
+          "name": "ConnResult",
+          "caption": ""
+        }
+      ]
+    },
+    {
+      "type": "RowLayout",
+      "items": [
+        {
+          "type": "Button",
+          "caption": "Verbindung prüfen",
+          "onClick": "ANKP_TestConnection($id);"
+        },
+        {
+          "type": "Button",
+          "caption": "Jetzt abfragen",
+          "onClick": "ANKP_Update($id);"
+        }
+      ]
+    },
+    {
+      "type": "Label",
+      "name": "Result",
+      "caption": ""
+    }
+  ],
+  "status": [
+    {
+      "code": 104,
+      "icon": "inactive",
+      "caption": "Kein ModBus Gateway verbunden"
+    },
+    {
+      "code": 201,
+      "icon": "error",
+      "caption": "Gerät nicht erreichbar – IP-Adresse, Port und „Modbus TCP“ in der Anker-App prüfen"
+    }
+  ]
+}

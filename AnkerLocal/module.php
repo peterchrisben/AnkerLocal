@@ -17,10 +17,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/ANKModbus.php';
 require_once __DIR__ . '/../libs/ANKRegisters.php';
 require_once __DIR__ . '/../libs/ANKVersion.php';
+require_once __DIR__ . '/../libs/ANKCommon.php';
 
 class AnkerLocal extends IPSModule
 {
     use ANKModbus;
+    use ANKCommon;
 
     // Steuerung
     private const CONTROL_ANKER = 0;
@@ -94,6 +96,7 @@ class AnkerLocal extends IPSModule
         $this->RegisterPropertyString('ValueSelection', '[]');
         $this->RegisterPropertyInteger('X1Watchdog', 0);    // Sekunden, 0 = Einstellung des Geräts nicht ändern
 
+        $this->RegisterCommon();
         $this->RegisterAttributeInteger('AnkerMode', 0);
         $this->RegisterAttributeString('Family', '');       // erkannte Gerätefamilie ('' = noch unbekannt)
         $this->RegisterAttributeBoolean('FamilyForced', false);
@@ -346,35 +349,16 @@ class AnkerLocal extends IPSModule
         return $ok;
     }
 
-    /**
-     * Für Fachleute: Register roh lesen. $Type 3 = Holding, 4 = Input. Liefert JSON mit den Werten.
-     */
+    /** Für Fachleute: Register roh lesen. $Type 3 = Holding, 4 = Input. Liefert JSON mit den Werten. */
     public function ReadRegisters(int $Type, int $Address, int $Quantity): string
     {
-        $this->RequireGateway();
-        if (!in_array($Type, [3, 4], true) || $Quantity < 1 || $Quantity > 100) {
-            throw new Exception('Typ 3 oder 4, Anzahl 1 bis 100');
-        }
-        if (!IPS_SemaphoreEnter($this->SemaphoreKey(), 8000)) {
-            throw new Exception('Gerät ist gerade beschäftigt');
-        }
-        try {
-            return json_encode($this->MbRead($Type, $Address, $Quantity));
-        } finally {
-            IPS_SemaphoreLeave($this->SemaphoreKey());
-        }
+        return $this->ReadRaw($Type, $Address, $Quantity);
     }
 
     /** Formular-Knöpfe „Alle anhaken“ / „Alle Häkchen entfernen“ – wirksam erst nach „Änderungen übernehmen“. */
     public function SelectAllValues(bool $Show): bool
     {
-        $rows = $this->SelectionRows();
-        foreach ($rows as &$row) {
-            $row['Show'] = $Show;
-        }
-        unset($row);
-        $this->UpdateFormField('ValueSelection', 'values', json_encode($rows));
-        return true;
+        return $this->SelectAllRows($Show);
     }
 
     /**
@@ -383,37 +367,7 @@ class AnkerLocal extends IPSModule
      */
     public function SetConnection(string $Host, int $Port, int $DeviceID): bool
     {
-        $info = $this->ConnectionInfo();
-        $message = '';
-        $host = trim($Host);
-        if ($info['gateway'] === 0) {
-            $message = 'Es ist noch kein ModBus Gateway verbunden – zuerst unten „Gateway ändern“.';
-        } elseif ($info['socket'] === 0) {
-            $message = 'Am ModBus Gateway hängt noch kein Client Socket – bitte im Gateway eine Schnittstelle wählen.';
-        } elseif ($info['shared']) {
-            $message = 'Dieses Gateway wird auch von anderen Geräten benutzt. Bitte IP-Adresse und Port direkt im Client Socket ändern oder ein eigenes Gateway anlegen.';
-        } elseif ($host === '' || $Port < 1 || $Port > 65535 || $DeviceID < 1 || $DeviceID > 247) {
-            $message = 'Bitte IP-Adresse, Port (1–65535) und Geräte-ID (1–247) ausfüllen.';
-        }
-        if ($message !== '') {
-            $this->UpdateFormField('ConnResult', 'caption', $message);
-            return false;
-        }
-        IPS_SetProperty($info['socket'], 'Host', $host);
-        IPS_SetProperty($info['socket'], 'Port', $Port);
-        IPS_SetProperty($info['socket'], 'Open', true);
-        IPS_ApplyChanges($info['socket']);
-        if ($info['deviceKey'] !== '' && $info['device'] !== $DeviceID) {
-            IPS_SetProperty($info['gateway'], $info['deviceKey'], $DeviceID);
-            IPS_ApplyChanges($info['gateway']);
-        }
-        $this->SetBuffer('FailCount', '0');
-        $text = 'Übernommen: ' . $host . ':' . $Port . ', Geräte-ID ' . $DeviceID . '.';
-        if ($info['deviceKey'] === '') {
-            $text .= ' Die Geräte-ID bitte direkt im ModBus Gateway eintragen.';
-        }
-        $this->UpdateFormField('ConnResult', 'caption', $text . ' Jetzt „Verbindung prüfen“.');
-        return true;
+        return $this->ApplyConnection($Host, $Port, $DeviceID);
     }
 
     // ================================================================ Formular
@@ -422,25 +376,11 @@ class AnkerLocal extends IPSModule
     {
         $form = json_decode(file_get_contents(__DIR__ . '/form.json'), true);
         $allow = $this->ReadPropertyBoolean('AllowControl');
-        $info = $this->ConnectionInfo();
-        $ready = $info['host'] !== '' && $info['port'] > 0;
-
-        $fill = [
+        $fill = $this->CommonFormFill() + [
             'Overview'     => ['caption' => $this->OverviewText()],
-            'PanelSetup'   => [
-                'caption'  => $ready ? 'Einrichtung (' . $info['host'] . ':' . $info['port'] . ')' : 'Einrichtung',
-                'expanded' => !$ready
-            ],
-            'ConnState'    => ['caption' => $this->ConnectionText($info)],
-            'PanelConn'    => ['expanded' => !$ready, 'visible' => $info['gateway'] > 0],
-            'ConnHost'     => ['value' => $info['host']],
-            'ConnPort'     => ['value' => $info['port'] > 0 ? $info['port'] : 502],
-            'ConnDevice'   => ['value' => $info['device'] >= 1 ? $info['device'] : 1],
             'FamilyInfo'   => ['caption' => $this->FamilyText()],
             'X1Watchdog'   => ['visible' => $this->EffFamily() === ANKRegisters::FAMILY_X1],
             'X1WatchdogInfo' => ['visible' => $this->EffFamily() === ANKRegisters::FAMILY_X1],
-            'PanelValues'  => ['caption' => $this->ValuesCaption()],
-            'ValueSelection' => ['values' => $this->SelectionRows()],
             'PanelControl' => ['caption' => 'Steuerung (' . ($allow ? 'erlaubt' : 'nicht erlaubt – nur lesen') . ')'],
             'PanelGrid'    => ['caption' => 'Netzregelung (' . $this->GridCaption() . ')'],
             'GridInfo'     => ['caption' => $this->GridInfoText()]
@@ -450,35 +390,14 @@ class AnkerLocal extends IPSModule
         return json_encode(ANKVersion::Append($form));
     }
 
-    private function FillForm(array &$items, array $fill): void
-    {
-        foreach ($items as &$item) {
-            $name = $item['name'] ?? '';
-            if ($name !== '' && isset($fill[$name])) {
-                foreach ($fill[$name] as $key => $value) {
-                    $item[$key] = $value;
-                }
-            }
-            if (isset($item['items']) && is_array($item['items'])) {
-                $this->FillForm($item['items'], $fill);
-            }
-        }
-    }
 
     private function OverviewText(): string
     {
-        $info = $this->ConnectionInfo();
-        if ($info['gateway'] === 0) {
-            return 'Noch nicht eingerichtet: Es fehlt das ModBus Gateway (unten „Gateway ändern“).';
-        }
-        if ($info['host'] === '' || $info['port'] <= 0) {
-            return 'Noch nicht eingerichtet: In der Anker-App „Modbus TCP“ einschalten, dann unter „Verbindung einstellen“ die IP-Adresse eintragen.';
+        $hint = $this->SetupHint();
+        if ($hint !== '') {
+            return $hint;
         }
         $last = (int) $this->GetBuffer('LastOK');
-        if ($last === 0) {
-            $error = $this->GetBuffer('LastError');
-            return '○ Noch keine Antwort vom Gerät' . ($error !== '' ? '  ·  ' . $error : '');
-        }
         $parts = [];
         $parts[] = $this->GetValue('Online') ? '● Verbunden' : '○ Nicht erreichbar';
         $parts[] = str_replace('Anker SOLIX ', '', $this->DeviceLabel());
@@ -493,80 +412,8 @@ class AnkerLocal extends IPSModule
         return implode('  ·  ', $parts);
     }
 
-    /**
-     * Verbindungskette lesen: Gateway, Client Socket, IP-Adresse, Port, Geräte-ID.
-     *
-     * @return array{gateway:int,socket:int,host:string,port:int,open:bool,device:int,deviceKey:string,shared:bool,hasPort:bool}
-     */
-    private function ConnectionInfo(): array
-    {
-        $info = ['gateway' => 0, 'socket' => 0, 'host' => '', 'port' => 0, 'open' => false, 'device' => 1, 'deviceKey' => '', 'shared' => false, 'hasPort' => false];
-        $gateway = (int) (IPS_GetInstance($this->InstanceID)['ConnectionID'] ?? 0);
-        if ($gateway <= 0 || !IPS_InstanceExists($gateway)) {
-            return $info;
-        }
-        $info['gateway'] = $gateway;
-        $config = json_decode((string) IPS_GetConfiguration($gateway), true) ?: [];
-        foreach ($config as $key => $value) {
-            if (strtolower((string) $key) === 'deviceid') {
-                $info['deviceKey'] = (string) $key;
-                $info['device'] = (int) $value;
-            }
-        }
-        foreach (IPS_GetInstanceList() as $other) {
-            if ($other !== $this->InstanceID && (int) (IPS_GetInstance($other)['ConnectionID'] ?? 0) === $gateway) {
-                $info['shared'] = true;
-            }
-        }
-        $socket = (int) (IPS_GetInstance($gateway)['ConnectionID'] ?? 0);
-        if ($socket <= 0 || !IPS_InstanceExists($socket)) {
-            return $info;
-        }
-        $info['socket'] = $socket;
-        $config = json_decode((string) IPS_GetConfiguration($socket), true) ?: [];
-        $info['host'] = trim((string) ($config['Host'] ?? ''));
-        $info['hasPort'] = array_key_exists('Port', $config);
-        $info['port'] = (int) ($config['Port'] ?? 0);
-        $info['open'] = (bool) ($config['Open'] ?? false);
-        return $info;
-    }
 
-    /**
-     * Ein neu angelegter Client Socket hat Port 0 → Modbus-Standard 502 eintragen.
-     * Nur dieser Leerwert, und nur, wenn kein anderes Gerät dasselbe Gateway benutzt (wie in SYMARSTEK).
-     */
-    private function DefaultPort(): void
-    {
-        $info = $this->ConnectionInfo();
-        if ($info['socket'] === 0 || $info['shared'] || !$info['hasPort'] || $info['port'] !== 0) {
-            return;
-        }
-        IPS_SetProperty($info['socket'], 'Port', 502);
-        IPS_ApplyChanges($info['socket']);
-        $this->SendDebug('Verbindung', 'Client Socket ohne Port → 502 eingetragen', 0);
-    }
 
-    private function ConnectionText(array $info): string
-    {
-        if ($info['gateway'] === 0) {
-            return 'Aktuell: kein ModBus Gateway verbunden. Unten „Gateway ändern“ wählen – ein vorhandenes Gateway zum Speicher nehmen oder ein neues anlegen.';
-        }
-        if ($info['socket'] === 0) {
-            return 'Aktuell: ModBus Gateway ohne Client Socket. Bitte im Gateway eine Schnittstelle wählen.';
-        }
-        if ($info['host'] === '') {
-            return 'Aktuell: noch keine IP-Adresse eingetragen. Unten unter „Verbindung einstellen“ eintragen.';
-        }
-        $text = 'Aktuell: ' . $info['host'] . ':' . $info['port'] . '  ·  Geräte-ID ' . $info['device']
-            . '  ·  ' . ($this->HasActiveParent() ? 'verbunden' : ($info['open'] ? 'nicht verbunden' : 'Client Socket ist nicht geöffnet'));
-        if ($info['port'] <= 0) {
-            $text .= '  ·  Port fehlt (Anker: 502)';
-        }
-        if ($info['shared']) {
-            $text .= '  ·  Gateway wird auch von anderen Geräten benutzt';
-        }
-        return $text;
-    }
 
     private function GridCaption(): string
     {
@@ -621,10 +468,13 @@ class AnkerLocal extends IPSModule
         // --- Messwerte: je nach Gerätefamilie und Auswahl im Formular
         $types = ['i' => VARIABLETYPE_INTEGER, 'f' => VARIABLETYPE_FLOAT, 's' => VARIABLETYPE_STRING, 'b' => VARIABLETYPE_BOOLEAN];
         foreach (ANKRegisters::CATALOG as $ident => [$name, $type, $kind, $position, $families, $raw, $convert, $default]) {
-            $wanted = in_array($family, $families, true) && $this->ValueWanted($ident, $default);
+            if (!in_array($family, $families, true)) {
+                // gibt es bei diesem Gerät nicht – nur archivierte Variablen bleiben erhalten
+                $this->MaintainVariable($ident, $name, $types[$type], $this->PresKind($kind, $profile), $position, $this->IsArchived($ident));
+                continue;
+            }
             // Archivierte Variablen bleiben erhalten, auch wenn sie abgewählt sind
-            $keep = $wanted || $this->IsArchived($ident);
-            $this->MaintainVariable($ident, $name, $types[$type], $this->PresKind($kind, $profile), $position, $keep);
+            $this->KeepVariable($ident, $name, $types[$type], $this->PresKind($kind, $profile), $position, $this->CatalogDefault($default));
         }
 
         // Startwerte nur beim allerersten Mal
@@ -691,6 +541,34 @@ class AnkerLocal extends IPSModule
         return $model !== '' ? $model : 'Gerät';
     }
 
+    /** Für die gemeinsamen Meldungen und Hinweise */
+    private function DeviceWord(): string
+    {
+        return 'Speicher';
+    }
+
+    /** Standard eines Katalog-Eintrags: true/false oder 'pv' (aus bei Geräten ohne eigene PV-Eingänge). */
+    private function CatalogDefault($default): bool
+    {
+        if ($default === 'pv') {
+            return $this->ReadAttributeInteger('HasPV') !== 0;
+        }
+        return (bool) $default;
+    }
+
+    /** An-/abwählbare Werte dieses Geräts: Ident => [Name, Standard] */
+    private function SelectionCatalog(): array
+    {
+        $family = $this->EffFamily();
+        $catalog = [];
+        foreach (ANKRegisters::CATALOG as $ident => [$name, $type, $kind, $position, $families, $raw, $convert, $default]) {
+            if (in_array($family, $families, true)) {
+                $catalog[$ident] = [$name, $this->CatalogDefault($default)];
+            }
+        }
+        return $catalog;
+    }
+
     private function FamilyText(): string
     {
         $family = $this->ReadAttributeString('Family');
@@ -709,104 +587,14 @@ class AnkerLocal extends IPSModule
         return $text;
     }
 
-    /** Gespeicherte Auswahl als Ident => bool */
-    private function SavedSelection(): array
-    {
-        $saved = [];
-        $rows = json_decode($this->ReadPropertyString('ValueSelection'), true);
-        foreach (is_array($rows) ? $rows : [] as $row) {
-            if (isset($row['Ident'])) {
-                $saved[(string) $row['Ident']] = !empty($row['Show']);
-            }
-        }
-        return $saved;
-    }
 
-    /** Soll die Variable angelegt sein? Gespeicherte Auswahl hat Vorrang, sonst der Standard des Katalogs. */
-    private function ValueWanted(string $ident, $default): bool
-    {
-        $saved = $this->SavedSelection();
-        if (array_key_exists($ident, $saved)) {
-            return $saved[$ident];
-        }
-        if ($default === 'pv') {
-            return $this->ReadAttributeInteger('HasPV') !== 0;
-        }
-        return (bool) $default;
-    }
 
-    private function VarID(string $ident): int
-    {
-        $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
-        return $id === false ? 0 : (int) $id;
-    }
 
-    /** Wert einer eigenen Variable oder null, wenn sie nicht angelegt ist. */
-    private function Val(string $ident)
-    {
-        $id = $this->VarID($ident);
-        return $id > 0 ? GetValue($id) : null;
-    }
 
-    /** Wird die Variable im Archiv aufgezeichnet? (nur lesend) */
-    private function IsArchived(string $ident): bool
-    {
-        $id = $this->VarID($ident);
-        if ($id === 0) {
-            return false;
-        }
-        $archives = IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}');
-        return count($archives) > 0 && AC_GetLoggingStatus($archives[0], $id);
-    }
 
-    /** Zeilen der Liste „Werte auswählen“ – aus dem Katalog, die gespeicherte Auswahl per Ident darübergelegt. */
-    private function SelectionRows(): array
-    {
-        $family = $this->EffFamily();
-        $rows = [];
-        foreach (ANKRegisters::CATALOG as $ident => [$name, $type, $kind, $position, $families, $raw, $convert, $default]) {
-            if (!in_array($family, $families, true)) {
-                continue;
-            }
-            $id = $this->VarID($ident);
-            $archived = $this->IsArchived($ident);
-            $rows[] = [
-                'Show'    => $this->ValueWanted($ident, $default),
-                'Name'    => $name,
-                'Value'   => $id > 0 ? GetValueFormatted($id) : '–',
-                'Archive' => $archived ? 'archiviert – bleibt erhalten' : '',
-                'Ident'   => $ident
-            ];
-        }
-        return $rows;
-    }
 
-    private function ValuesCaption(): string
-    {
-        $rows = $this->SelectionRows();
-        $shown = count(array_filter($rows, static fn($row) => $row['Show']));
-        return 'Werte auswählen (' . $shown . ' von ' . count($rows) . ' angezeigt)';
-    }
 
-    private function InitValue(string $ident, int $value): void
-    {
-        $id = $this->GetIDForIdent($ident);
-        if ((int) IPS_GetVariable($id)['VariableUpdated'] === 0) {
-            $this->SetValue($ident, $value);
-        }
-    }
 
-    /** Nur schreiben, wenn sich der Wert ändert – oder beim allerersten Mal. Abgewählte Variablen werden übersprungen. */
-    private function SetVal(string $ident, $value): void
-    {
-        $id = $this->VarID($ident);
-        if ($id === 0) {
-            return;
-        }
-        if (GetValue($id) !== $value || (int) IPS_GetVariable($id)['VariableUpdated'] === 0) {
-            $this->SetValue($ident, $value);
-        }
-    }
 
     private function SyncReferences(): void
     {
@@ -827,62 +615,8 @@ class AnkerLocal extends IPSModule
 
     // ---------------------------------------------------------------- Darstellungen
 
-    private function PresValue(string $suffix, int $digits = 0): array
-    {
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'SUFFIX'       => $suffix,
-            'DIGITS'       => $digits
-        ];
-    }
 
-    /**
-     * Auswahl: mit Aktion Aufzählung, ohne Aktion Klartext über Intervalle.
-     * Eine Aufzählungs-Option kennt nur Value, Caption, IconActive, IconValue und Color – weitere
-     * Schlüssel (z. B. die Farbschlüssel der Wertanzeige) lassen Symcon „Übernehmen“ mit
-     * „unbekannte Unterparameter“ abbrechen.
-     */
-    private function PresChoice(array $texts, bool $action): array
-    {
-        if (!$action) {
-            return $this->PresText($texts);
-        }
-        $options = [];
-        foreach ($texts as $value => $text) {
-            $options[] = [
-                'Value' => $value, 'Caption' => $text,
-                'IconActive' => false, 'IconValue' => '',
-                'Color' => -1
-            ];
-        }
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_ENUMERATION,
-            'OPTIONS'      => json_encode($options)
-        ];
-    }
 
-    /** Integer-Status als Klartext (Wertanzeige mit Intervallen, Min = Max). */
-    private function PresText(array $texts): array
-    {
-        $intervals = [];
-        foreach ($texts as $value => $text) {
-            $intervals[] = [
-                'IntervalMinValue' => $value, 'IntervalMaxValue' => $value,
-                'ConstantActive' => true, 'ConstantValue' => $text,
-                'ConversionFactor' => 1,
-                'PrefixActive' => false, 'PrefixValue' => '', 'SuffixActive' => false, 'SuffixValue' => '',
-                'DigitsActive' => false, 'DigitsValue' => 0,
-                'IconActive' => false, 'IconValue' => '',
-                'ColorActive' => false, 'ColorValue' => -1,
-                'ContentColorActive' => false, 'ContentColorValue' => -1
-            ];
-        }
-        return [
-            'PRESENTATION'     => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'INTERVALS_ACTIVE' => true,
-            'INTERVALS'        => json_encode($intervals)
-        ];
-    }
 
     private function PresPower(int $min, int $max, bool $action): array
     {
@@ -900,22 +634,6 @@ class AnkerLocal extends IPSModule
         ];
     }
 
-    private function PresBool(string $false, string $true): array
-    {
-        $options = [];
-        foreach ([[false, $false], [true, $true]] as [$value, $text]) {
-            $options[] = [
-                'Value' => $value, 'Caption' => $text,
-                'IconActive' => false, 'IconValue' => '',
-                'ColorActive' => false, 'ColorValue' => -1,
-                'ContentColorActive' => false, 'ContentColorValue' => -1
-            ];
-        }
-        return [
-            'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
-            'OPTIONS'      => json_encode($options)
-        ];
-    }
 
     // ================================================================ Abfragerunde
 
@@ -965,37 +683,8 @@ class AnkerLocal extends IPSModule
         return $this->Run(null);
     }
 
-    private function HasGateway(): bool
-    {
-        return (int) (IPS_GetInstance($this->InstanceID)['ConnectionID'] ?? 0) > 0;
-    }
 
-    private function NoteSuccess(): void
-    {
-        $this->SetBuffer('FailCount', '0');
-        $this->SetBuffer('LastOK', (string) time());
-        $this->SetBuffer('LastError', '');
-        $this->SetVal('Online', true);
-        if ($this->GetStatus() !== 102) {
-            $this->SetStatus(102);
-            $this->LogMessage('Gerät wieder erreichbar', KL_MESSAGE);
-        }
-    }
 
-    private function NoteFailure(string $message): void
-    {
-        $count = (int) $this->GetBuffer('FailCount') + 1;
-        $this->SetBuffer('FailCount', (string) $count);
-        $this->SetBuffer('LastError', $message);
-        $this->SendDebug('Fehler', $message . ' (' . $count . ' in Folge)', 0);
-        if ($count >= max(1, $this->ReadPropertyInteger('FailLimit'))) {
-            $this->SetVal('Online', false);
-            if ($this->GetStatus() !== 201) {
-                $this->SetStatus(201);
-                $this->LogMessage('Gerät nicht erreichbar: ' . $message, KL_WARNING);
-            }
-        }
-    }
 
     /**
      * Gerätefamilie bestimmen: fest eingestellt, schon erkannt oder jetzt am Modellnamen der X1 erkennen.
@@ -1476,25 +1165,11 @@ class AnkerLocal extends IPSModule
         }
     }
 
-    private function RequireGateway(): void
-    {
-        if (!$this->HasGateway()) {
-            throw new Exception('Es ist noch kein ModBus Gateway verbunden.');
-        }
-    }
 
     private function PowerRange(): int
     {
         return max(100, $this->ReadPropertyInteger('PowerRange'));
     }
 
-    private function Clamp(int $value, int $min, int $max): int
-    {
-        return max($min, min(max($min, $max), $value));
-    }
 
-    private function SemaphoreKey(): string
-    {
-        return 'AnkerLocal_' . $this->InstanceID;
-    }
 }

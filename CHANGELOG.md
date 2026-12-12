@@ -2,6 +2,24 @@
 
 ## Version 1.0
 
+### Build 5 (12.12.2026)
+
+#### Neu
+- **AnkerLocal SmartMeter** – neues Modul für den **Anker SOLIX Smart Meter Gen 2** (Modbus TCP, nur lesen): Leistung gesamt und je Phase, Blindleistung, Leistungsfaktor, Strom und Spannung je Phase, Bezug und Einspeisung gesamt und je Phase, zweiter Messkanal, Zählertyp, Modell, Seriennummer, Firmware. Jeder Wert einzeln an- und abwählbar. Bei einem einphasigen Zähler sind L2/L3 von vornherein abgewählt. Vorzeichen der Leistung umkehrbar. Funktionen `ANKM_…`.
+- **AnkerLocal SmartPlug** – neues Modul für den **Anker SOLIX Smart Plug Gen 2** (ab Firmware 0.0.8.4): Leistung, Spannung, Strom, Energie gesamt, Temperatur (ab Firmware 0.0.7.0), Modell, Seriennummer, Firmware, Hardware. Schalten über die Variable „Schalter“ bzw. `ANKP_SetSwitch` – nur mit dem Häkchen „Schalten erlauben“, der Zustand wird danach zurückgelesen. Funktionen `ANKP_…`.
+- Beide neuen Module laufen wie der Speicher über ein eigenes ModBus Gateway (eigene IP-Adresse) und haben dasselbe Formular (Verbindung einstellen, Verbindung prüfen, Werte auswählen mit Archiv-Schutz, Versionszeile).
+
+#### Behoben
+- Seit dem letzten Symcon-Update brach „Übernehmen“ beim Speicher mit „Der Eintrag im Parameter INTERVALS enthält unbekannte Unterparameter: ContentColorActive, ContentColorValue“ ab. Betroffen waren alle Ja/Nein-Anzeigen (Erreichbar, Notstrom-Reserve aktiv) und alle Klartext-Anzeigen (Status, Anlagenstatus, Betriebsart am Gerät, Steuerung/Regelung/Anker-Betriebsart ohne Freigabe). Die Darstellungen schicken jetzt nur noch die Schlüssel, die Symcon kennt.
+
+#### Geändert
+- „Gerät wieder erreichbar“ erscheint jetzt im Meldungsfenster (vorher nur im Log), mit der Zeit, seit der die Verbindung weg war.
+- Speicher-Formular: zu lange Beschriftungen gekürzt („Externe Vorgabe gilt (Sekunden)“, „Nur X1: Wächter im Gerät (Sekunden)“, „Netzleistung zu alt nach (Sekunden)“, „Entladen nur über (Prozent)“, „Laden nur unter (Prozent)“), die Erklärung steht jeweils darunter.
+- Innen: gemeinsame Teile (Verbindung, Meldungen, Werte-Auswahl, Darstellungen) in `libs/ANKCommon.php`, damit alle drei Module gleich arbeiten.
+
+#### Dokumentation
+- README: Smart Meter und Smart Plug, Abschnitt „Brauche ich die Netzregelung?“. Testliste mit den Ergebnissen von Detlev (25.11.) und Penttis (12.12.) und den Tests für Zähler und Steckdose. Simulation für Zähler und Steckdose: `php tests/sim_devices.php`.
+
 ### Build 4 (22.11.2026)
 
 #### Behoben

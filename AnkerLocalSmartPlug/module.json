@@ -1,0 +1,18 @@
+{
+  "id": "{2C234B34-EDFD-4EEA-809D-AF79BEE1989D}",
+  "name": "AnkerLocal SmartPlug",
+  "type": 3,
+  "vendor": "Anker",
+  "aliases": [
+    "AnkerLocal Smart Plug (Steckdose)"
+  ],
+  "parentRequirements": [
+    "{E310B701-4AE7-458E-B618-EC13A1A6F6A8}"
+  ],
+  "childRequirements": [],
+  "implemented": [
+    "{77B31ABB-18FA-4B91-BB63-E5B2AB5588F4}"
+  ],
+  "prefix": "ANKP",
+  "url": "https://github.com/peterchrisben/AnkerLocal"
+}

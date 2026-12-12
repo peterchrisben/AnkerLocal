@@ -28,6 +28,14 @@ final class FakeAnker
         self::$online = true;
         self::$silent = false;
         self::$utf8 = false;
+        if ($family === 'meter') {
+            self::ResetMeter(2);
+            return;
+        }
+        if ($family === 'plug') {
+            self::ResetPlug('0.0.8.4');
+            return;
+        }
         for ($a = 10000; $a <= 10265; $a++) {
             self::$input[$a] = 0;
         }
@@ -76,6 +84,61 @@ final class FakeAnker
             self::$holding[60002] = 5;
             self::$holding[60003] = 0;
         }
+    }
+
+    /** Smart Meter Gen 2: $type 1 = einphasig, 2 = dreiphasig */
+    public static function ResetMeter(int $type): void
+    {
+        self::$family = 'meter';
+        self::$input = [];
+        self::$holding = [];
+        for ($a = 10620; $a <= 10712; $a++) {
+            self::$input[$a] = 0;
+        }
+        for ($a = 32768; $a <= 32774; $a++) {
+            self::$input[$a] = 0;
+        }
+        self::SetString(10620, 10, 'A17X8');
+        self::$input[10630] = $type;
+        self::$input[10632] = 2305;                  // 230,5 V
+        self::$input[10633] = 2310;
+        self::$input[10634] = 2298;
+        self::$input[10635] = 0xFF38;                // −2,00 A
+        self::Set32(10638, -460);                    // L1 Einspeisung
+        self::Set32(10640, $type === 2 ? 120 : 0);
+        self::Set32(10642, $type === 2 ? 40 : 0);
+        self::Set32(10644, $type === 2 ? -300 : -460);
+        self::$input[10648] = 985;                   // 0,985
+        self::Set32(10656, 123456);                  // 12345,6 kWh
+        self::Set32(10664, 65432);                   // 6543,2 kWh
+        // Firmware 1.2.3.4 (ein Byte je Stelle)
+        self::$input[10696] = (1 << 8) | 2;
+        self::$input[10697] = (3 << 8) | 4;
+        self::SetString(10702, 10, 'AZVDNSM1234567890');
+    }
+
+    /** Smart Plug Gen 2 mit Firmware $firmware */
+    public static function ResetPlug(string $firmware): void
+    {
+        self::$family = 'plug';
+        self::$input = [];
+        self::$holding = [30047 => 0];
+        for ($a = 30000; $a <= 30037; $a++) {
+            self::$input[$a] = 0;
+        }
+        for ($a = 32768; $a <= 32774; $a++) {
+            self::$input[$a] = 0;
+        }
+        self::SetString(30005, 12, 'APXQNA1234567890');
+        self::SetString(30017, 6, $firmware);
+        self::SetString(30023, 6, '0.0.0.1');
+        self::$input[30029] = 0;
+        self::$input[30030] = 0;
+        self::$input[30031] = 2302;                  // 230,2 V
+        self::$input[30032] = 0;
+        self::Set32(30033, 4567890);                 // 4567,890 kWh
+        self::$input[30037] = 312;                   // 31,2 °C
+        self::SetString(32768, 5, 'A17X7');
     }
 
     public static function Set32(int $address, int $value): void
@@ -142,6 +205,21 @@ final class FakeAnker
             }
             foreach (array_values(unpack('n*', $data)) as $i => $value) {
                 $a = $addr + $i;
+                if (self::$family === 'plug') {
+                    if ($a !== 30047 || $value > 1) {
+                        trigger_error('Illegal data ' . ($a !== 30047 ? 'address' : 'value'), E_USER_WARNING);
+                        return false;
+                    }
+                    self::$holding[30047] = $value;
+                    self::$input[30029] = $value;            // Steckdose schaltet
+                    self::$input[30030] = $value ? 1234 : 0; // 123,4 W
+                    self::$input[30032] = $value ? 54 : 0;   // 0,54 A
+                    continue;
+                }
+                if (self::$family === 'meter') {
+                    trigger_error('Illegal function', E_USER_WARNING);
+                    return false;
+                }
                 if ($a === 10071 || $a === 10072) {
                     if (self::$holding[10064] !== 3) {
                         trigger_error('Illegal data value', E_USER_WARNING);
@@ -158,6 +236,9 @@ final class FakeAnker
                     trigger_error('Illegal data address', E_USER_WARNING);
                     return false;
                 }
+            }
+            if (self::$family === 'plug') {
+                return '';
             }
             // Batterie folgt der Vorgabe
             self::$input[10008] = self::$holding[10071];

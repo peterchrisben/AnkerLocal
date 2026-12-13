@@ -53,6 +53,13 @@ class AnkerLocal extends IPSModule
     /** Leistungsvorgabe spätestens nach so vielen Sekunden erneut senden */
     private const SETPOINT_REFRESH = 30;
 
+    /** Grenzen aus der Anker-App (nur Solarbank / XE): Ident => [Register, kleinster, größter Wert, Name] – Bereiche wie in der Anker-Integration */
+    private const APP_LIMITS = [
+        'ChargeLimitSOC'    => [60000, 80, 100, 'Ladegrenze'],
+        'DischargeLimitSOC' => [60001, 0, 20, 'Entladegrenze'],
+        'BackupReserveSOC'  => [60002, 0, 100, 'Notstrom-Reserve']
+    ];
+
     // ================================================================ Lebenszyklus
 
     public function Create()
@@ -88,6 +95,9 @@ class AnkerLocal extends IPSModule
         $this->RegisterPropertyInteger('MinChargePower', 100);
         $this->RegisterPropertyInteger('MinDischargePower', 100);
         $this->RegisterPropertyInteger('BelowMinMode', 0);  // 0 = nichts tun, 1 = auf Minimum aufrunden
+        $this->RegisterPropertyInteger('ChargeBlockVariable', 0);
+        $this->RegisterPropertyInteger('DischargeBlockVariable', 0);
+        // bis Build 5: eigene Ladezustandsgrenzen im Formular – entfallen, nur noch für den einmaligen Hinweis registriert
         $this->RegisterPropertyInteger('MinSOC', 0);
         $this->RegisterPropertyInteger('MaxSOC', 100);
 
@@ -103,6 +113,7 @@ class AnkerLocal extends IPSModule
         $this->RegisterAttributeInteger('HasPV', -1);       // eigene PV-Eingänge: -1 unbekannt, 0 nein, 1 ja
         $this->RegisterAttributeInteger('LimitCharge', 0);  // Höchstleistung laut Typenschild (nur X1), 0 = unbekannt
         $this->RegisterAttributeInteger('LimitDischarge', 0);
+        $this->RegisterAttributeBoolean('OldSOCNoted', false); // Hinweis auf die entfallenen Formular-Grenzen gegeben
 
         $this->RegisterTimer('Update', 0, 'ANK_Update($_IPS[\'TARGET\']);');
     }
@@ -135,6 +146,7 @@ class AnkerLocal extends IPSModule
 
         $this->MaintainVariables();
         $this->SyncReferences();
+        $this->NoteOldSOCLimits();
 
         // Regler neu beginnen lassen, wenn Einstellungen geändert wurden
         $this->SetBuffer('RegState', '');
@@ -189,6 +201,15 @@ class AnkerLocal extends IPSModule
                 break;
             case 'AnkerMode':
                 $this->SetAnkerMode((int) $Value);
+                break;
+            case 'ChargeLimitSOC':
+                $this->SetChargeLimit((int) $Value);
+                break;
+            case 'DischargeLimitSOC':
+                $this->SetDischargeLimit((int) $Value);
+                break;
+            case 'BackupReserveSOC':
+                $this->SetBackupReserve((int) $Value);
                 break;
             default:
                 throw new Exception('Ungültiger Ident: ' . $Ident);
@@ -314,6 +335,24 @@ class AnkerLocal extends IPSModule
         });
     }
 
+    /** Ladegrenze in der Anker-App setzen (Solarbank / XE: 80–100 %). Gilt im Gerät immer, auch bei „Anker“. */
+    public function SetChargeLimit(int $Percent): bool
+    {
+        return $this->WriteAppLimit('ChargeLimitSOC', $Percent);
+    }
+
+    /** Entladegrenze in der Anker-App setzen (Solarbank / XE: 0–20 %). Gilt im Gerät immer, auch bei „Anker“. */
+    public function SetDischargeLimit(int $Percent): bool
+    {
+        return $this->WriteAppLimit('DischargeLimitSOC', $Percent);
+    }
+
+    /** Notstrom-Reserve in der Anker-App setzen (0–100 %). Nur, wenn die Reserve in der App eingeschaltet ist. */
+    public function SetBackupReserve(int $Percent): bool
+    {
+        return $this->WriteAppLimit('BackupReserveSOC', $Percent);
+    }
+
     /** Kurzfassung aller wichtigen Werte als JSON (für Energiemanager und Skripte). */
     public function GetSummary(): string
     {
@@ -324,6 +363,13 @@ class AnkerLocal extends IPSModule
         foreach ($keys as $key) {
             $summary[$key] = $this->Val($key);   // null = Variable ist abgewählt
         }
+        $limits = $this->AppLimits();
+        $summary['ChargeLimitSOC'] = $limits['ChargeLimitSOC'] ?? null;
+        $summary['DischargeLimitSOC'] = $limits['DischargeLimitSOC'] ?? null;
+        $summary['BackupReserveSOC'] = $limits['BackupReserveSOC'] ?? null;
+        $summary['BackupEnabled'] = isset($limits['BackupEnabled']) ? $limits['BackupEnabled'] === 1 : null;
+        $summary['ChargeBlocked'] = $this->BlockName('ChargeBlockVariable') !== '';
+        $summary['DischargeBlocked'] = $this->BlockName('DischargeBlockVariable') !== '';
         $summary['Family'] = $this->ReadAttributeString('Family');
         $summary['AllowControl'] = $this->ReadPropertyBoolean('AllowControl');
         $summary['ControlText'] = self::CONTROL_TEXT[$summary['Control']] ?? '';
@@ -401,7 +447,7 @@ class AnkerLocal extends IPSModule
         $parts = [];
         $parts[] = $this->GetValue('Online') ? '● Verbunden' : '○ Nicht erreichbar';
         $parts[] = str_replace('Anker SOLIX ', '', $this->DeviceLabel());
-        $parts[] = 'Akku ' . $this->GetBuffer('LastSOC') . ' %';
+        $parts[] = 'Akku ' . $this->GetBuffer('LastSOC') . ' %' . $this->LimitsText();
         if ($this->GetValue('Control') === self::CONTROL_MANUAL) {
             $parts[] = 'Manuell: ' . (self::REG_TEXT[$this->GetValue('Regulation')] ?? '?');
             $parts[] = 'Soll ' . sprintf('%+d', $this->GetValue('Setpoint')) . ' W';
@@ -414,6 +460,20 @@ class AnkerLocal extends IPSModule
 
 
 
+
+    /** „ (Grenzen 10–100 %, Reserve 20 %)“ – leer, solange die Grenzen nicht gelesen sind (z. B. X1) */
+    private function LimitsText(): string
+    {
+        $limits = $this->AppLimits();
+        if (!isset($limits['ChargeLimitSOC'], $limits['DischargeLimitSOC'])) {
+            return '';
+        }
+        $text = ' (Grenzen ' . $limits['DischargeLimitSOC'] . '–' . $limits['ChargeLimitSOC'] . ' %';
+        if (($limits['BackupEnabled'] ?? 0) === 1 && isset($limits['BackupReserveSOC'])) {
+            $text .= ', Reserve ' . $limits['BackupReserveSOC'] . ' %';
+        }
+        return $text . ')';
+    }
 
     private function GridCaption(): string
     {
@@ -473,8 +533,20 @@ class AnkerLocal extends IPSModule
                 $this->MaintainVariable($ident, $name, $types[$type], $this->PresKind($kind, $profile), $position, $this->IsArchived($ident));
                 continue;
             }
+            // Grenzen aus der App: mit „Steuerung erlauben“ als Schieberegler
+            $presentation = $this->PresKind($kind, $profile);
+            if (isset(self::APP_LIMITS[$ident])) {
+                $presentation = $this->PresPercent(self::APP_LIMITS[$ident][1], self::APP_LIMITS[$ident][2], $allow);
+            }
             // Archivierte Variablen bleiben erhalten, auch wenn sie abgewählt sind
-            $this->KeepVariable($ident, $name, $types[$type], $this->PresKind($kind, $profile), $position, $this->CatalogDefault($default));
+            $this->KeepVariable($ident, $name, $types[$type], $presentation, $position, $this->CatalogDefault($default));
+            if (isset(self::APP_LIMITS[$ident]) && $this->VarID($ident) > 0) {
+                if ($allow) {
+                    $this->EnableAction($ident);
+                } else {
+                    $this->DisableAction($ident);
+                }
+            }
         }
 
         // Startwerte nur beim allerersten Mal
@@ -599,9 +671,11 @@ class AnkerLocal extends IPSModule
     private function SyncReferences(): void
     {
         $wanted = [];
-        $grid = $this->ReadPropertyInteger('GridVariable');
-        if ($grid >= 10000) {
-            $wanted[] = $grid;
+        foreach (['GridVariable', 'ChargeBlockVariable', 'DischargeBlockVariable'] as $property) {
+            $id = $this->ReadPropertyInteger($property);
+            if ($id >= 10000 && !in_array($id, $wanted, true)) {
+                $wanted[] = $id;
+            }
         }
         foreach ($this->GetReferenceList() as $id) {
             if (!in_array($id, $wanted, true)) {
@@ -617,6 +691,22 @@ class AnkerLocal extends IPSModule
 
 
 
+
+    private function PresPercent(int $min, int $max, bool $action): array
+    {
+        if (!$action) {
+            return $this->PresValue(' %');
+        }
+        return [
+            'PRESENTATION' => VARIABLE_PRESENTATION_SLIDER,
+            'MIN'          => $min,
+            'MAX'          => $max,
+            'STEP_SIZE'    => 1,
+            'SUFFIX'       => ' %',
+            'DIGITS'       => 0,
+            'USAGE_TYPE'   => 5
+        ];
+    }
 
     private function PresPower(int $min, int $max, bool $action): array
     {
@@ -845,6 +935,15 @@ class AnkerLocal extends IPSModule
         // Für Überblick und „Verbindung prüfen“ – unabhängig davon, welche Variablen angelegt sind
         $this->SetBuffer('LastSOC', (string) (int) $data['SOC']);
         $this->SetBuffer('LastMode', (string) (int) $data['DeviceMode']);
+        if (isset($data['ChargeLimitSOC'])) {
+            $limits = [];
+            foreach (['ChargeLimitSOC', 'DischargeLimitSOC', 'BackupReserveSOC', 'BackupEnabled'] as $key) {
+                if (isset($data[$key])) {
+                    $limits[$key] = (int) $data[$key];
+                }
+            }
+            $this->SetBuffer('AppLimits', json_encode($limits));
+        }
     }
 
     // ================================================================ Steuerung
@@ -985,16 +1084,13 @@ class AnkerLocal extends IPSModule
             $notes[] = 'begrenzt auf max. Entladeleistung';
         }
 
-        // Ladezustand
-        $soc = (int) $data['SOC'];
-        $maxSOC = $this->ReadPropertyInteger('MaxSOC');
-        $minSOC = $this->ReadPropertyInteger('MinSOC');
-        if ($raw > 0 && $maxSOC < 100 && $soc >= $maxSOC) {
+        // Sperren über frei gewählte Variablen (z. B. „Wallbox lädt“)
+        if ($raw > 0 && ($block = $this->BlockName('ChargeBlockVariable')) !== '') {
             $raw = 0;
-            $notes[] = 'Laden gesperrt, Akku bei ' . $soc . ' %';
-        } elseif ($raw < 0 && $minSOC > 0 && $soc <= $minSOC) {
+            $notes[] = 'Laden gesperrt durch „' . $block . '“';
+        } elseif ($raw < 0 && ($block = $this->BlockName('DischargeBlockVariable')) !== '') {
             $raw = 0;
-            $notes[] = 'Entladen gesperrt, Akku bei ' . $soc . ' %';
+            $notes[] = 'Entladen gesperrt durch „' . $block . '“';
         }
 
         // Mindestleistung – nur bei Netzregelung und Extern (von Hand beginnt der Regler am Minimum)
@@ -1157,6 +1253,100 @@ class AnkerLocal extends IPSModule
     }
 
     // ---------------------------------------------------------------- Helfer
+
+    /** Name der Sperr-Variable, wenn sie gerade „an“ ist, sonst ''. Akzeptiert Boolean, Zahl und Text (true/an/on/ja/1). */
+    private function BlockName(string $property): string
+    {
+        $id = $this->ReadPropertyInteger($property);
+        if ($id < 10000 || !IPS_VariableExists($id)) {
+            return '';
+        }
+        $value = GetValue($id);
+        if (is_string($value)) {
+            $on = in_array(strtolower(trim($value)), ['1', 'true', 'an', 'ein', 'on', 'ja', 'yes'], true);
+        } else {
+            $on = (bool) $value;
+        }
+        return $on ? IPS_GetName($id) : '';
+    }
+
+    /** Zuletzt gelesene Grenzen aus der App: ChargeLimitSOC, DischargeLimitSOC, BackupReserveSOC, BackupEnabled */
+    private function AppLimits(): array
+    {
+        $limits = json_decode($this->GetBuffer('AppLimits'), true);
+        return is_array($limits) ? $limits : [];
+    }
+
+    /**
+     * Eine Grenze der Anker-App schreiben (Holding 60000–60002), zurücklesen und prüfen.
+     * Prüfregeln wie in der Anker-Integration: Bei eingeschalteter Notstrom-Reserve gilt
+     * Entladegrenze ≤ Reserve < Ladegrenze; die Reserve lässt sich nur bei eingeschalteter Reserve ändern.
+     */
+    private function WriteAppLimit(string $ident, int $percent): bool
+    {
+        $this->RequireControl();
+        if ($this->EffFamily() !== ANKRegisters::FAMILY_SB) {
+            throw new Exception('Die Grenzen aus der App lassen sich bei diesem Gerät nicht über das Modul einstellen.');
+        }
+        [$register, $min, $max, $name] = self::APP_LIMITS[$ident];
+        if ($percent < $min || $percent > $max) {
+            throw new Exception($name . ': erlaubt sind ' . $min . ' bis ' . $max . ' %.');
+        }
+        $this->RequireGateway();
+        return $this->Run(function () use ($ident, $register, $percent, $name) {
+            // aktuelle Werte frisch lesen – die Prüfregeln hängen von den anderen Grenzen ab
+            $words = $this->MbRead(ANKRegisters::HOLDING, 60000, 4);
+            $now = ['ChargeLimitSOC' => $words[0], 'DischargeLimitSOC' => $words[1], 'BackupReserveSOC' => $words[2]];
+            $backup = $words[3] === 1;
+            if ($ident === 'BackupReserveSOC' && !$backup) {
+                throw new Exception('Die Notstrom-Reserve ist in der Anker-App ausgeschaltet – bitte erst dort einschalten.');
+            }
+            $now[$ident] = $percent;
+            if ($backup) {
+                if ($now['ChargeLimitSOC'] <= $now['BackupReserveSOC']) {
+                    throw new Exception($name . ' ' . $percent . ' % geht nicht: Die Ladegrenze muss über der Notstrom-Reserve (' . $now['BackupReserveSOC'] . ' %) liegen.');
+                }
+                if ($now['DischargeLimitSOC'] > $now['BackupReserveSOC']) {
+                    throw new Exception($name . ' ' . $percent . ' % geht nicht: Die Entladegrenze darf nicht über der Notstrom-Reserve (' . $now['BackupReserveSOC'] . ' %) liegen.');
+                }
+            }
+            if ($now['ChargeLimitSOC'] <= $now['DischargeLimitSOC']) {
+                throw new Exception($name . ' ' . $percent . ' % geht nicht: Die Ladegrenze muss über der Entladegrenze liegen.');
+            }
+            $this->SendDebug('Schreiben ' . $register, $name . ' ' . $percent . ' %', 0);
+            $this->MbWriteSingle($register, $percent);
+            $back = $this->MbRead(ANKRegisters::HOLDING, $register, 1)[0];
+            if ($back !== $percent) {
+                throw new Exception('Der Speicher hat die ' . $name . ' nicht übernommen (meldet ' . $back . ' %).');
+            }
+            $this->SetVal($ident, $percent);
+            $this->SetBuffer('LastSlow', '');   // Grenzen in dieser Runde neu lesen
+        });
+    }
+
+    /** Einmal nach dem Update auf Build 6: Hinweis, wenn die entfallenen Formular-Grenzen benutzt wurden. */
+    private function NoteOldSOCLimits(): void
+    {
+        if ($this->ReadAttributeBoolean('OldSOCNoted')) {
+            return;
+        }
+        $this->WriteAttributeBoolean('OldSOCNoted', true);
+        $old = [];
+        if ($this->ReadPropertyInteger('MinSOC') > 0) {
+            $old[] = '„Entladen nur über ' . $this->ReadPropertyInteger('MinSOC') . ' %“';
+        }
+        if ($this->ReadPropertyInteger('MaxSOC') < 100) {
+            $old[] = '„Laden nur unter ' . $this->ReadPropertyInteger('MaxSOC') . ' %“';
+        }
+        if (!$old) {
+            return;
+        }
+        $where = $this->EffFamily() === ANKRegisters::FAMILY_X1
+            ? 'bitte in der Anker-App einstellen'
+            : 'bitte stattdessen die Variablen „Entladegrenze (App)“ bzw. „Ladegrenze (App)“ einstellen';
+        $this->LogMessage('AnkerLocal: ' . (count($old) > 1 ? 'Die Grenzen ' : 'Die Grenze ') . implode(' und ', $old)
+            . ' aus dem Formular ' . (count($old) > 1 ? 'gibt es nicht mehr und wirken' : 'gibt es nicht mehr und wirkt') . ' nicht mehr – ' . $where . '.', KL_NOTIFY);
+    }
 
     private function RequireControl(): void
     {

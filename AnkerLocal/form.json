@@ -296,30 +296,30 @@
           "type": "RowLayout",
           "items": [
             {
-              "type": "NumberSpinner",
-              "name": "MinSOC",
-              "caption": "Entladen nur über (Prozent)",
-              "minimum": 0,
-              "maximum": 100,
+              "type": "SelectVariable",
+              "name": "ChargeBlockVariable",
+              "caption": "Ladesperre (Variable)",
               "width": "360px"
             },
             {
-              "type": "NumberSpinner",
-              "name": "MaxSOC",
-              "caption": "Laden nur unter (Prozent)",
-              "minimum": 0,
-              "maximum": 100,
+              "type": "SelectVariable",
+              "name": "DischargeBlockVariable",
+              "caption": "Entladesperre (Variable)",
               "width": "360px"
             }
           ]
         },
         {
           "type": "Label",
-          "caption": "„Entladen nur über“ und „Laden nur unter“ beziehen sich auf den Ladezustand; 0 bzw. 100 = aus."
+          "caption": "Ist die gewählte Variable an (Ja bzw. nicht 0), lädt bzw. entlädt das Modul bei „Manuell“ nicht – z. B. „Wallbox lädt“ als Entladesperre. Bei „Anker“ wirken die Sperren nicht."
         },
         {
           "type": "Label",
           "caption": "Die höchste Lade- und Entladeleistung stellst du im Betrieb über die Variablen „Max. Ladeleistung“ und „Max. Entladeleistung“ ein. Bei der X1 gilt zusätzlich die Nennleistung des Geräts."
+        },
+        {
+          "type": "Label",
+          "caption": "Ladegrenze, Entladegrenze und Notstrom-Reserve stellst du mit „Steuerung erlauben“ über die Variablen „… (App)“ ein. Sie sind im Speicher hinterlegt und gelten immer, auch bei „Anker“."
         }
       ]
     },

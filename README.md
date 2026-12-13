@@ -4,7 +4,7 @@ Bindet Anker-SOLIX-Speicher **rein lokal** in Symcon ein – über Modbus TCP (M
 
 Dazu kommen zwei kleine Module für den **Smart Meter Gen 2** (Zähler, nur lesen) und den **Smart Plug Gen 2** (Steckdose, lesen und schalten).
 
-**Aktuelle Version:** 1.0 Build 5 (12.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
+**Aktuelle Version:** 1.0 Build 6 (13.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
 
 ## Inhalt
 
@@ -124,7 +124,7 @@ Der Regler arbeitet im Takt der Abfrage (Standard alle 5 Sekunden) und reagiert 
 
 - **Du hast einen Anker Smart Meter am Speicher und willst einfach Nulleinspeisung:** Nein. Lass die Steuerung auf **Anker** (Betriebsart Eigenverbrauch oder Smart) – das regelt der Speicher mit seinem Zähler selbst und schneller. Bei „Manuell“ beachtet der Speicher den Anker-Zähler nicht.
 - **Du hast keinen Anker-Zähler** (Speicher ohne eigene Messung, Netzleistung kommt von Wechselrichter, Shelly, KNX …): Ja, dafür ist die Netzregelung da.
-- **Du willst andere Regeln als Anker:** z. B. nur Überschuss laden und nie entladen, eine Ziel-Netzleistung ungleich 0, das Entladen sperren, während das Auto lädt, oder je nach Tageszeit zwischen „Anker“ und „Manuell“ umschalten. Dann Netzregelung bzw. Steuerung per Skript.
+- **Du willst andere Regeln als Anker:** z. B. nur Überschuss laden und nie entladen, eine Ziel-Netzleistung ungleich 0, das Entladen sperren, während das Auto lädt (dafür gibt es die **Entladesperre**, siehe Abschnitt 6), oder je nach Tageszeit zwischen „Anker“ und „Manuell“ umschalten. Dann Netzregelung bzw. Steuerung per Skript.
 - **Du hast einen eigenen Energiemanager:** Regelung **Extern** – der Energiemanager gibt die Leistung vor (`ANK_SetPower`).
 
 ## 6 Grenzen und Sicherheit
@@ -140,7 +140,17 @@ Die Werte „Ladbare / Entladbare Leistung (Gerät)“ zeigt das Modul nur an un
 
 Das gilt für Netzregelung und Extern. Bei Laden und Entladen von Hand beginnen die Schieberegler einfach bei der Mindestleistung.
 
-**Ladezustand:** Optional „Entladen nur über … Prozent“ und „Laden nur unter … Prozent“. Die Grenzen aus der Anker-App gelten unabhängig davon.
+**Ladezustand – Grenzen aus der App:** Ladegrenze, Entladegrenze und Notstrom-Reserve sind im Speicher hinterlegt und gelten **immer**, bei „Anker“ genauso wie bei „Manuell“. Das Modul zeigt sie als Variablen „Ladegrenze (App)“, „Entladegrenze (App)“ und „Notstrom-Reserve (App)“ an; mit „Steuerung erlauben“ lassen sie sich dort direkt verstellen (Schieberegler oder `ANK_SetChargeLimit` usw.). Erlaubt sind wie in der App:
+
+- Ladegrenze 80–100 %
+- Entladegrenze 0–20 %
+- Notstrom-Reserve 0–100 %, nur änderbar, wenn sie in der App eingeschaltet ist („Notstrom-Reserve aktiv“ lässt sich nur in der App umschalten). Dann muss gelten: Entladegrenze ≤ Reserve < Ladegrenze.
+
+Der Speicher bestätigt jede Änderung; nimmt er sie nicht an, kommt eine Fehlermeldung. Die Grenzen stehen auch oben in der Überblickszeile („Akku 55 % (Grenzen 10–100 %, Reserve 20 %)“). Ein Ladeziel unter 80 % (z. B. „heute nur bis 60 % laden“) ist Sache eines Skripts oder Energiemanagers: Er schaltet bei Erreichen auf „Pause“ oder setzt die Ladesperre.
+
+Bis Build 5 gab es im Formular eigene Grenzen („Entladen nur über“ / „Laden nur unter“). Sie sind entfallen. Wer sie benutzt hatte, bekommt nach dem Update einmal eine Meldung und stellt stattdessen die Grenzen aus der App ein.
+
+**Lade- und Entladesperre:** Im Formular unter **Grenzen** lässt sich je eine Variable wählen. Ist sie an (Ja, eine Zahl ungleich 0 oder ein Text wie „an“/„true“), lädt bzw. entlädt das Modul bei „Manuell“ nicht – egal ob von Hand, per Netzregelung oder Extern. Typisch: „Wallbox lädt“ als Entladesperre, damit das Auto nicht aus dem Hausakku geladen wird. „Regelung – Hinweis“ zeigt dann z. B. „Entladen gesperrt durch „Wallbox lädt““. Bei „Anker“ wirken die Sperren nicht.
 
 **Wächter:** Bleibt bei „Extern“ länger als eingestellt (Standard 60 Sekunden) keine neue Vorgabe, oder wird bei „Netzregelung“ die Netzleistung nicht mehr aktualisiert, geht der Speicher auf 0 Watt – oder, wenn so eingestellt, zurück auf „Anker“.
 
@@ -184,8 +194,8 @@ Die Bedien-Variablen (bis „Regelung – Hinweis“) und „Erreichbar“ gibt 
 | Anzahl Akkumodule | Stück | X |
 | Ladbare / Entladbare Leistung (Gerät) | was der Speicher gerade aufnehmen bzw. abgeben könnte | S X |
 | Nennleistung / Max. Wirkleistung | Watt laut Typenschild | X |
-| Ladegrenze / Entladegrenze / Notstrom-Reserve (App) | Prozentwerte aus der Anker-App | S |
-| Notstrom-Reserve aktiv | Ja / Nein | S |
+| Ladegrenze / Entladegrenze / Notstrom-Reserve (App) | Prozentwerte aus der Anker-App – mit „Steuerung erlauben“ verstellbar | S |
+| Notstrom-Reserve aktiv | Ja / Nein (nur in der App umschaltbar) | S |
 | Geräte-Wächter | Sekunden ohne Modbus-Verkehr, bis die X1 von selbst auf Eigenverbrauch zurückfällt | X |
 | Modell, Seriennummer, Firmware | Geräteinfo | S X |
 
@@ -207,7 +217,7 @@ Die Bedien-Variablen (bis „Regelung – Hinweis“) und „Erreichbar“ gibt 
 | | Ziel-Netzleistung, Nicht nachregeln unter, Regelstärke, zu alt nach | 0 W, 20 W, 70 %, 120 s |
 | Grenzen | Mindestleistung Laden / Entladen | 100 W / 100 W |
 | | Unter der Mindestleistung | nichts tun |
-| | Entladen nur über / Laden nur unter (Ladezustand in Prozent) | 0 % / 100 % (= aus) |
+| | Ladesperre / Entladesperre (Variable) | – (keine) |
 | Werte auswählen | je Messwert ein Häkchen, „Alle anhaken“ / „Alle Häkchen entfernen“ | je nach Gerät |
 | Abfrage | Abfrage und Regelung, Geräteinfo, Fehler melden nach | 5 s, 60 s, 3 Versuchen |
 
@@ -226,7 +236,10 @@ Alle Schreibfunktionen verlangen das Häkchen „Steuerung erlauben“.
 | `ANK_SetMaxDischargePower(int $id, int $Watt): bool` | oberste Grenze Entladen |
 | `ANK_SetPower(int $id, int $Watt): bool` | externe Vorgabe: plus = Laden, minus = Entladen, 0 = nichts. Liefert `true`, wenn sie gerade wirkt (Manuell + Extern) |
 | `ANK_SetAnkerMode(int $id, int $Mode): bool` | Solarbank / XE: 0 Eigenverbrauch, 1 Zeitplan, 4 Benutzerdefiniert, 6 Smart, 7 Dynamische Preise. X1: 0 Eigenverbrauch, 1 Zeitplan, 2 Nur Notstrom, 4 Benutzerdefiniert |
-| `ANK_GetSummary(int $id): string` | wichtige Werte als JSON (abgewählte Werte sind `null`) |
+| `ANK_SetChargeLimit(int $id, int $Percent): bool` | Ladegrenze in der App (80–100 %), gilt immer |
+| `ANK_SetDischargeLimit(int $id, int $Percent): bool` | Entladegrenze in der App (0–20 %), gilt immer |
+| `ANK_SetBackupReserve(int $id, int $Percent): bool` | Notstrom-Reserve in der App (nur wenn dort eingeschaltet) |
+| `ANK_GetSummary(int $id): string` | wichtige Werte als JSON (abgewählte Werte sind `null`), dazu die Grenzen aus der App und ob eine Sperre greift (`ChargeBlocked`, `DischargeBlocked`) |
 | `ANK_SelectAllValues(int $id, bool $Show): bool` | Formular-Knöpfe „Alle anhaken“ / „Alle Häkchen entfernen“ |
 | `ANK_TestConnection(int $id): bool` | Verbindung prüfen (Formular-Knopf) |
 | `ANK_SetConnection(int $id, string $Host, int $Port, int $DeviceID): bool` | IP-Adresse und Port in den Client Socket, Geräte-ID ins Gateway schreiben (Formular-Knopf „Übernehmen“) |
@@ -249,7 +262,7 @@ Alle Schreibfunktionen verlangen das Häkchen „Steuerung erlauben“.
 
 ## Fehlersuche
 
-- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 5) vom 12.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
+- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 6) vom 13.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
 - Rechtsklick auf die Instanz → **Debug** zeigt jede Anfrage, jede Antwort und jeden Schreibbefehl. Bei Problemen bitte diesen Ausschnitt mitschicken.
 
 ## 11 Smart Meter Gen 2

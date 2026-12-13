@@ -2,7 +2,7 @@
 
 AnkerLocal ist so gebaut, dass es ohne Umbau eingereicht werden kann.
 
-**Stand:** Kanal Beta, Bundle `io.github.peterchrisben.ankerlocal`, Release 21792 = Build 4 (22.11.2026). Build 5 bringt drei Module (AnkerLocal Speicher, AnkerLocal SmartMeter, AnkerLocal SmartPlug); beim nächsten Release die Store-Beschreibung anpassen: Smart Meter Gen 2 und Smart Plug Gen 2 werden jetzt unterstützt, der Satz zum P1 Meter bleibt (anderes Gerät). Namen am 12.12.2026 per Store-Suche geprüft – keine Überschneidung („Anker Solix“ von KaiS ist Cloud, „NRG-Stack MeterHub“ ein anderer Name).
+**Stand:** Kanal Beta, Bundle `io.github.peterchrisben.ankerlocal`, Release 24249 = Build 5 (12.12.2026, drei Module: Speicher, SmartMeter, SmartPlug; Store-Beschreibung angepasst). Vorher Release 21792 = Build 4. Namen am 12.12.2026 per Store-Suche geprüft – keine Überschneidung („Anker Solix“ von KaiS ist Cloud, „NRG-Stack MeterHub“ ein anderer Name).
 
 ## Vorgesehene Angaben
 

@@ -2,6 +2,20 @@
 
 ## Version 1.0
 
+### Build 6 (13.12.2026)
+
+#### Neu
+- **Grenzen aus der App verstellbar** (Solarbank / XE): Ladegrenze (80–100 %), Entladegrenze (0–20 %) und Notstrom-Reserve werden mit „Steuerung erlauben“ zu Schiebereglern; dazu `ANK_SetChargeLimit`, `ANK_SetDischargeLimit`, `ANK_SetBackupReserve`. Prüfregeln wie in der Anker-App, der Speicher bestätigt jede Änderung.
+- **Ladesperre und Entladesperre:** je eine frei wählbare Variable (Formular → Grenzen). Ist sie an, lädt bzw. entlädt das Modul bei „Manuell“ nicht, z. B. „Wallbox lädt“ als Entladesperre.
+- Überblickszeile zeigt die Grenzen aus der App: „Akku 55 % (Grenzen 10–100 %, Reserve 20 %)“.
+- `ANK_GetSummary`: neu `ChargeLimitSOC`, `DischargeLimitSOC`, `BackupReserveSOC`, `BackupEnabled`, `ChargeBlocked`, `DischargeBlocked`.
+
+#### Geändert
+- Die eigenen Formular-Grenzen „Entladen nur über“ und „Laden nur unter“ sind entfallen – die Grenzen aus der App gelten immer und lassen sich jetzt direkt einstellen. Wer die alten Grenzen benutzt hatte, bekommt nach dem Update einmal eine Meldung.
+
+#### Dokumentation
+- README Abschnitt 6 (Grenzen aus der App, Sperren), Variablen, Einstellungen, Funktionen; Testliste.
+
 ### Build 5 (12.12.2026)
 
 #### Neu

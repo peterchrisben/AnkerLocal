@@ -453,6 +453,8 @@ check('Hinweis als NOTIFY', strpos($lines[0] ?? '', '[NOTIFY]') !== false, true)
 echo '       ' . ($lines[0] ?? '') . "\n";
 unset(Stub::$objects[$old], Stub::$instances[$old]);
 
+check('Speicher: nur neues/freies Gateway (require)', json_decode(Stub::$instances[$id]->GetCompatibleParents(), true)['type'], 'require');
+
 echo "9 Gerät nicht erreichbar\n";
 FakeAnker::$silent = true;
 ANK_Update($id);

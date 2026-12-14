@@ -4,7 +4,7 @@ Bindet Anker-SOLIX-Speicher **rein lokal** in Symcon ein – über Modbus TCP (M
 
 Dazu kommen zwei kleine Module für den **Smart Meter Gen 2** (Zähler, nur lesen) und den **Smart Plug Gen 2** (Steckdose, lesen und schalten).
 
-**Aktuelle Version:** 1.0 Build 6 (13.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
+**Aktuelle Version:** 1.0 Build 7 (14.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
 
 ## Inhalt
 
@@ -66,7 +66,7 @@ Fehlt der Punkt ganz, unterstützt das Gerät kein lokales Modbus (siehe „Nich
 Die Verbindung läuft über die Bordmittel von Symcon: **Client Socket** (IP-Adresse, Port) → **ModBus Gateway** (Geräte-ID) → **AnkerLocal Speicher**.
 
 1. In Symcon „Instanz hinzufügen“ → **AnkerLocal Speicher**.
-2. Symcon fragt nach dem **ModBus Gateway**: ein vorhandenes Gateway zu diesem Speicher auswählen oder ein neues anlegen. Beim neuen Gateway legt Symcon auch den Client Socket an. Jeder Speicher braucht sein eigenes Gateway (eigene IP-Adresse).
+2. Symcon fragt nach dem **ModBus Gateway**: „Neue übergeordnete Instanz erstellen“. Symcon legt dabei auch den Client Socket an. Jedes Gerät (Speicher, Zähler, Steckdose) braucht sein eigenes Gateway, weil jedes seine eigene IP-Adresse hat. Ab Symcon 8.2 bietet die Auswahl deshalb nur ein neues Gateway oder eines an, an dem noch kein anderes Gerät hängt.
 3. In der Instanz ganz unten unter **Verbindung einstellen** die IP-Adresse eintragen. Port 502 und Geräte-ID 1 sind vorgeschlagen und passen im Normalfall. **Übernehmen** schreibt die Werte in den Client Socket und das Gateway und öffnet die Verbindung.
 4. **Verbindung prüfen**. Darunter steht das Ergebnis (Modell, Ladezustand, Betriebsart).
 5. Erst wenn das Lesen klappt: unter **Steuerung** das Häkchen **Steuerung erlauben** setzen. Ohne dieses Häkchen schreibt das Modul nichts an den Speicher.
@@ -262,7 +262,7 @@ Alle Schreibfunktionen verlangen das Häkchen „Steuerung erlauben“.
 
 ## Fehlersuche
 
-- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 6) vom 13.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
+- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 7) vom 14.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
 - Rechtsklick auf die Instanz → **Debug** zeigt jede Anfrage, jede Antwort und jeden Schreibbefehl. Bei Problemen bitte diesen Ausschnitt mitschicken.
 
 ## 11 Smart Meter Gen 2
@@ -274,7 +274,7 @@ Modul **AnkerLocal SmartMeter** für den Anker SOLIX Smart Meter Gen 2. Es liest
 **Einrichtung:**
 
 1. In der Anker-App beim Zähler „Modbus TCP“ einschalten; dort steht auch seine IP-Adresse (im Router fest vergeben).
-2. Instanz hinzufügen → **AnkerLocal Smart Meter (Zähler)**. Der Zähler hat seine eigene IP-Adresse, braucht also ein **eigenes ModBus Gateway** – „neu anlegen“ wählen, nicht das Gateway des Speichers.
+2. Instanz hinzufügen → **AnkerLocal Smart Meter (Zähler)**. Der Zähler hat seine eigene IP-Adresse, braucht also ein **eigenes ModBus Gateway**. Ab Symcon 8.2 bietet Symcon beim Anlegen nur noch ein neues Gateway (oder eines, an dem kein anderes Gerät hängt) an; bei älteren Versionen „Neue übergeordnete Instanz erstellen“ wählen, nicht das Gateway des Speichers.
 3. Unten unter **Verbindung einstellen** die IP-Adresse eintragen (Port 502, Geräte-ID 1), **Übernehmen**, dann **Verbindung prüfen**.
 
 **Werte** (unter **Werte auswählen** einzeln an- und abwählbar, Standard fett):

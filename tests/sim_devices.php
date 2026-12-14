@@ -130,6 +130,8 @@ check('Update ohne Gateway', ANKM_Update($lonely), false);
 $form = json_decode(Stub::$instances[$lonely]->GetConfigurationForm(), true);
 check('Formular gültig', is_array($form) && isset($form['elements']), true);
 echo '       Überblick: ' . $form['elements'][0]['caption'] . "\n";
+$cp = json_decode(Stub::$instances[$lonely]->GetCompatibleParents(), true);
+check('Nur neues/freies Gateway anbieten (require)', [$cp['type'], $cp['moduleIDs']], ['require', ['{A5F663AB-C400-4FE5-B207-4D67CC030564}']]);
 unset(Stub::$objects[$lonely], Stub::$instances[$lonely]);
 
 echo "M2 Smart Meter dreiphasig lesen\n";
@@ -256,6 +258,7 @@ check('Spannung nicht angelegt', val($p, 'Voltage'), null);
 check('Hardware nicht angelegt', val($p, 'Hardware'), null);
 check('Ohne Freigabe keine Aktion', (bool) (Stub::$objects[varObj($p, 'Switch')['id']]['action'] ?? false), false);
 expectException('Schalten ohne Freigabe', fn() => IPS_RequestAction($p, 'Switch', true));
+check('Steckdose: nur neues/freies Gateway (require)', json_decode(Stub::$instances[$p]->GetCompatibleParents(), true)['type'], 'require');
 check('Nichts geschrieben', FakeAnker::$holding[30047], 0);
 $form = json_decode(Stub::$instances[$p]->GetConfigurationForm(), true);
 echo '       Überblick: ' . $form['elements'][0]['caption'] . "\n";

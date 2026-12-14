@@ -4,7 +4,7 @@ Tester mit echtem Gerät: Detlev (boni127), Solarbank Max AC, Firmware 1.0.2.23,
 
 | Was | Wie prüfen | Wann | Status |
 |---|---|---|---|
-| Anlegen | Instanz anlegen: Symcon bietet vorhandene ModBus Gateways an oder legt ein neues an. Kein „Datenfluss ist inkompatibel“. | geht schon ohne Gerät | ok (Chris, 16.11.) |
+| Anlegen | Instanz anlegen: Symcon bietet nur ein neues ModBus Gateway an (bzw. eines ohne anderes Gerät), nicht das Gateway eines anderen Anker-Geräts. Kein „Datenfluss ist inkompatibel“. | geht schon ohne Gerät | offen (Build 7) – vorher bot Symcon das Speicher-Gateway als „empfohlen“ an, das ging nicht (Penttis, 13./14.12.) |
 | Verbindung einstellen | Unten IP eintragen, „Übernehmen“: Stehen IP und Port danach im Client Socket, die Geräte-ID im Gateway? Zeigt „Aktuell: …“ die Werte? Neuer Socket: Port von selbst 502? | geht schon ohne Gerät | ok (Chris, 16.11.) |
 | Verbindung | „Verbindung prüfen“. Ergebnis nennt Modell, Akku, Betriebsart. | sobald das Gerät da ist | ok – Detlev, Max AC, 22.11.: „Anker SOLIX Solarbank Max AC, Akku 49 %, Betriebsart Benutzerdefiniert“ |
 | Dauerbetrieb | Läuft die Abfrage alle 5 Sekunden über Stunden ohne Aussetzer? Debug-Fenster auf „Fehler“ achten. | erster Tag | offen |
@@ -44,9 +44,9 @@ Tester mit echtem Gerät: Detlev (boni127), Solarbank Max AC, Firmware 1.0.2.23,
 | X1: Geräte-Wächter | Variable zeigt 1800; im Formular 600 eintragen → nach „Manuell“ zeigt sie 600. Symcon-Abfrage stoppen: fällt die X1 nach der Zeit auf Eigenverbrauch zurück? | mit einer X1 | offen |
 | X1: Zurück zu Anker | Welche Betriebsart meldet die X1 danach (0, 16 oder 20)? | mit einer X1 | offen |
 | Darstellungen in der App | Alle Variablen in der Symcon-App (iOS) ansehen – keine Fehlermeldung statt Wert. | erster Tag | offen |
-| **Build 6:** Grenzen aus der App | Mit „Steuerung erlauben“ die Ladegrenze in Symcon z. B. auf 90 % stellen: zeigt die App danach 90 %? In der App ändern → Variable folgt (spätestens nach 60 s)? | sobald Build 6 drauf ist | offen |
+| **Build 6:** Grenzen aus der App | Mit „Steuerung erlauben“ die Ladegrenze in Symcon z. B. auf 90 % stellen: zeigt die App danach 90 %? In der App ändern → Variable folgt (spätestens nach 60 s)? | sobald Build 6 drauf ist | ok – Notstrom-Reserve und Entladegrenze in Symcon geändert, kommen in der App an; nach Senken der Reserve gibt der Speicher ins Haus ab (Penttis, 14.12.) |
 | **Build 6:** Entladegrenze bei „Manuell“ | Entladegrenze (App) auf z. B. 20 %, dann „Manuell → Entladen“: hört der Speicher bei 20 % auf? (Bestätigt, dass die App-Grenzen auch bei Fremdsteuerung gelten.) | Akku knapp über der Grenze | offen |
-| **Build 6:** Notstrom-Reserve | Bei eingeschalteter Reserve in der App: Reserve in Symcon ändern – kommt sie an? | bei Gelegenheit | offen |
+| **Build 6:** Notstrom-Reserve | Bei eingeschalteter Reserve in der App: Reserve in Symcon ändern – kommt sie an? | bei Gelegenheit | ok (Penttis, 14.12.) |
 | **Build 6:** Entladesperre | Variable (z. B. „Wallbox lädt“) als Entladesperre wählen, auf Ja: Speicher geht bei „Manuell → Entladen“ auf 0 W, Hinweis nennt die Variable. | bei Gelegenheit | offen |
 | **Build 6:** Überblick | Oben steht „Akku … % (Grenzen …–… %, Reserve … %)“ passend zur App. | sofort | offen |
 | **Build 5:** Übernehmen | Nach dem Update „Änderungen übernehmen“ (auch mit „Steuerung erlauben“): keine Meldung „unbekannte Unterparameter“, Status, Erreichbar usw. zeigen Klartext. | sofort nach dem Update | offen |
@@ -56,8 +56,8 @@ Tester mit echtem Gerät: Detlev (boni127), Solarbank Max AC, Firmware 1.0.2.23,
 
 | Was | Wie prüfen | Wann | Status |
 |---|---|---|---|
-| Modbus TCP in der App | Gibt es beim Zähler in der Anker-App „Modbus TCP“? Welche IP? | vor dem Anlegen | offen |
-| Verbindung | Instanz mit eigenem Gateway, IP eintragen, „Verbindung prüfen“: „Anker SOLIX Smart Meter Gen 2 (dreiphasig), Leistung …“. | sofort | offen |
+| Modbus TCP in der App | Gibt es beim Zähler in der Anker-App „Modbus TCP“? Welche IP? | vor dem Anlegen | ok (Penttis, 13.12.) |
+| Verbindung | Instanz mit eigenem Gateway, IP eintragen, „Verbindung prüfen“: „Anker SOLIX Smart Meter Gen 2 (dreiphasig), Leistung …“. | sofort | ok – läuft bei Penttis (dreiphasig, 13.12.) |
 | Geräte-ID | Antwortet der Zähler auf Geräte-ID 1? Sonst andere ID probieren und hier eintragen. | sofort | offen |
 | Vorzeichen | Bei Einspeisung muss „Leistung gesamt“ negativ sein, bei Bezug positiv. Sonst Häkchen „Vorzeichen umdrehen“ und melden. | Tag mit Sonne | offen |
 | Phasen | L1 + L2 + L3 ≈ Leistung gesamt? Stimmt der Zählertyp (ein-/dreiphasig)? | sofort | offen |

@@ -18,6 +18,15 @@ declare(strict_types=1);
  */
 trait ANKCommon
 {
+    /**
+     * Beim Anlegen bzw. „Gateway ändern“ nur ein neues ModBus Gateway oder eines ohne andere Geräte anbieten (ab Symcon 8.2).
+     * Jedes Anker-Gerät hat seine eigene IP-Adresse – das Gateway eines anderen Geräts kann nie funktionieren.
+     */
+    public function GetCompatibleParents(): string
+    {
+        return json_encode(['type' => 'require', 'moduleIDs' => [self::GATEWAY_MODULE]]);
+    }
+
     private function RegisterCommon(): void
     {
         $this->RegisterAttributeInteger('DisturbedSince', 0);

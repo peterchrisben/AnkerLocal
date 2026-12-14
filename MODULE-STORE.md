@@ -2,7 +2,7 @@
 
 AnkerLocal ist so gebaut, dass es ohne Umbau eingereicht werden kann.
 
-**Stand:** Kanal Beta, Bundle `io.github.peterchrisben.ankerlocal`, Release 24249 = Build 5 (12.12.2026, drei Module: Speicher, SmartMeter, SmartPlug; Store-Beschreibung angepasst). Vorher Release 21792 = Build 4. Namen am 12.12.2026 per Store-Suche geprüft – keine Überschneidung („Anker Solix“ von KaiS ist Cloud, „NRG-Stack MeterHub“ ein anderer Name).
+**Stand:** Kanal Beta, Bundle `io.github.peterchrisben.ankerlocal`, Release 24289 = Build 6 (13.12.2026), davor 24249 = Build 5, 21792 = Build 4. Drei Module: Speicher, SmartMeter, SmartPlug. Namen am 12.12.2026 per Store-Suche geprüft – keine Überschneidung.
 
 ## Vorgesehene Angaben
 
@@ -46,3 +46,5 @@ Beides nur, wenn das Gateway ausschließlich von dieser Instanz benutzt wird. Ei
 
 - Test am echten Gerät (TODO.md), danach den Hinweis „ungetestet“ im README entfernen.
 - Screenshots für das README (`imgs/`).
+
+**Gateway-Auswahl (ab Build 7):** `GetCompatibleParents()` liefert `type: require` – Symcon (ab 8.2) bietet nur neue bzw. freie ModBus Gateways an. Fremde Objekte werden dadurch nicht angefasst; ältere Symcon-Versionen ignorieren die Funktion.

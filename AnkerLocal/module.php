@@ -24,6 +24,9 @@ class AnkerLocal extends IPSModule
     use ANKModbus;
     use ANKCommon;
 
+    /** ModBus Gateway von Symcon */
+    private const GATEWAY_MODULE = '{A5F663AB-C400-4FE5-B207-4D67CC030564}';
+
     // Steuerung
     private const CONTROL_ANKER = 0;
     private const CONTROL_MANUAL = 1;
@@ -67,7 +70,8 @@ class AnkerLocal extends IPSModule
         parent::Create();
 
         // Verbindung über das ModBus Gateway von Symcon
-        $this->ConnectParent('{A5F663AB-C400-4FE5-B207-4D67CC030564}');
+        // eigenes Gateway je Gerät (jedes Gerät hat seine eigene IP-Adresse) – nie das Gateway eines anderen Geräts übernehmen
+        $this->RequireParent(self::GATEWAY_MODULE);
 
         // Abfrage
         $this->RegisterPropertyInteger('Interval', 5);

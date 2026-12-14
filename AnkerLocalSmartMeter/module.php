@@ -24,6 +24,9 @@ class AnkerLocalSmartMeter extends IPSModule
     use ANKCommon;
     use ANKReader;
 
+    /** ModBus Gateway von Symcon */
+    private const GATEWAY_MODULE = '{A5F663AB-C400-4FE5-B207-4D67CC030564}';
+
     /** Leistungs-Variablen, bei denen das Vorzeichen umgekehrt werden kann */
     private const SIGNED = ['Power', 'PowerL1', 'PowerL2', 'PowerL3', 'ReactivePower', 'Power2', 'Power2L1', 'Power2L2', 'Power2L3', 'Reactive2'];
 
@@ -32,7 +35,8 @@ class AnkerLocalSmartMeter extends IPSModule
     public function Create()
     {
         parent::Create();
-        $this->ConnectParent('{A5F663AB-C400-4FE5-B207-4D67CC030564}');
+        // eigenes Gateway je Gerät (jedes Gerät hat seine eigene IP-Adresse) – nie das Gateway eines anderen Geräts übernehmen
+        $this->RequireParent(self::GATEWAY_MODULE);
 
         $this->RegisterPropertyInteger('Interval', 5);
         $this->RegisterPropertyInteger('FailLimit', 3);

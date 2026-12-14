@@ -2,6 +2,14 @@
 
 ## Version 1.0
 
+### Build 7 (14.12.2026)
+
+#### Geändert
+- **Gateway-Auswahl beim Anlegen:** Alle drei Module bieten nur noch ein neues ModBus Gateway an oder eines, an dem kein anderes Gerät hängt (ab Symcon 8.2, auch bei „Gateway ändern“). Vorher wurde das Gateway des Speichers als „empfohlen“ angeboten – damit konnte ein Zähler oder eine Steckdose nie funktionieren, weil jedes Gerät seine eigene IP-Adresse hat. Wird eine Instanz per Skript angelegt, bekommt sie ebenfalls immer ein eigenes Gateway.
+
+#### Dokumentation
+- README: Einrichtung angepasst. Testliste: Ergebnisse von Penttis (Smart Meter läuft, Grenzen aus der App lassen sich schreiben).
+
 ### Build 6 (13.12.2026)
 
 #### Neu

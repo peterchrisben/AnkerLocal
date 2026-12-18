@@ -4,7 +4,7 @@ Bindet Anker-SOLIX-Speicher **rein lokal** in Symcon ein – über Modbus TCP (M
 
 Dazu kommen zwei kleine Module für den **Smart Meter Gen 2** (Zähler, nur lesen) und den **Smart Plug Gen 2** (Steckdose, lesen und schalten).
 
-**Aktuelle Version:** 1.0 Build 7 (14.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
+**Aktuelle Version:** 1.0 Build 8 (18.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
 
 ## Inhalt
 
@@ -99,6 +99,11 @@ Bedient wird in zwei Stufen, beides sind Variablen unter der Instanz.
 | **Extern** | ein eigener Energiemanager oder ein Skript gibt die Leistung vor | Variable **Externe Vorgabe** bzw. `ANK_SetPower` |
 
 Steht die Steuerung auf „Anker“, bleibt die Regelung stehen, wirkt aber nicht. Beim Wechsel auf „Manuell“ beginnt das Modul mit „Pause“, damit der Speicher nicht unerwartet losläuft (abschaltbar).
+
+Zwei Optionen im Bereich **Steuerung**, beide ab Werk aus:
+
+- **Bei „Anker“ nur Anzeige:** Regelung, Lade- und Entladeleistung und Externe Vorgabe lassen sich nur bei „Manuell“ bedienen; bei „Anker“ sind es reine Anzeigen. Skripte mit `ANK_…` funktionieren weiter.
+- **Bei „Anker“ Leistungen auf 0 W:** Beim Wechsel von „Manuell“ auf „Anker“ werden Lade- und Entladeleistung auf 0 W gesetzt.
 
 Die Variable **Sollleistung am Gerät** zeigt, was gerade wirklich an den Speicher geht (plus = Laden, minus = Entladen), **Regelung – Hinweis** erklärt in einem Satz, warum.
 
@@ -209,6 +214,8 @@ Die Bedien-Variablen (bis „Regelung – Hinweis“) und „Erreichbar“ gibt 
 | Einrichtung | Gerätefamilie | automatisch erkennen |
 | Steuerung | Steuerung erlauben | aus |
 | | Beim Wechsel auf „Manuell“ mit „Pause“ beginnen | an |
+| | Bei „Anker“ nur Anzeige | aus |
+| | Bei „Anker“ Leistungen auf 0 W | aus |
 | | Bei ausbleibender Netzleistung / Vorgabe zurück auf „Anker“ | aus (= 0 Watt) |
 | | Externe Vorgabe gilt (Sekunden, 0 = unbegrenzt) | 60 |
 | | Obergrenze der Schieberegler (Watt) | 3500 |
@@ -262,7 +269,7 @@ Alle Schreibfunktionen verlangen das Häkchen „Steuerung erlauben“.
 
 ## Fehlersuche
 
-- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 7) vom 14.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
+- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 8) vom 18.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
 - Rechtsklick auf die Instanz → **Debug** zeigt jede Anfrage, jede Antwort und jeden Schreibbefehl. Bei Problemen bitte diesen Ausschnitt mitschicken.
 
 ## 11 Smart Meter Gen 2

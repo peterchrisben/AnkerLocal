@@ -82,6 +82,8 @@ class AnkerLocal extends IPSModule
         $this->RegisterPropertyBoolean('AllowControl', false);
         $this->RegisterPropertyBoolean('StartPaused', true);
         $this->RegisterPropertyBoolean('FallbackToAnker', false);
+        $this->RegisterPropertyBoolean('LockWhenAnker', false);   // bei „Anker“: Regelung und Leistungen nur anzeigen
+        $this->RegisterPropertyBoolean('ZeroOnAnker', false);     // beim Wechsel auf „Anker“: Lade-/Entladeleistung auf 0 W
         $this->RegisterPropertyInteger('ExternalTimeout', 60);
         $this->RegisterPropertyInteger('PowerRange', 3500);
 
@@ -256,7 +258,7 @@ class AnkerLocal extends IPSModule
                 $this->WriteMode($this->ReadAttributeInteger('AnkerMode'));
                 $this->SetBuffer('LastSent', '');
             }
-            $this->SetVal('Control', $Mode);
+            $this->SetControlValue($Mode);
         });
     }
 
@@ -510,10 +512,7 @@ class AnkerLocal extends IPSModule
 
         // --- Bedienung (immer vorhanden)
         $this->RegisterVariableInteger('Control', 'Steuerung', $this->PresChoice(self::CONTROL_TEXT, $allow), 10);
-        $this->RegisterVariableInteger('Regulation', 'Regelung', $this->PresChoice(self::REG_TEXT, $allow), 11);
-        $this->RegisterVariableInteger('ChargePower', 'Ladeleistung', $this->PresPower($minCharge, $range, $allow), 12);
-        $this->RegisterVariableInteger('DischargePower', 'Entladeleistung', $this->PresPower($minDischarge, $range, $allow), 13);
-        $this->RegisterVariableInteger('ExternalSetpoint', 'Externe Vorgabe', $this->PresPower(-$range, $range, $allow), 14);
+        $this->ManualVariables(true);
         $this->RegisterVariableInteger('MaxChargePower', 'Max. Ladeleistung', $this->PresPower(0, $range, $allow), 15);
         $this->RegisterVariableInteger('MaxDischargePower', 'Max. Entladeleistung', $this->PresPower(0, $range, $allow), 16);
         $this->RegisterVariableInteger('AnkerMode', 'Anker-Betriebsart', $this->PresChoice($profile['ankerModes'], $allow), 17);
@@ -521,7 +520,7 @@ class AnkerLocal extends IPSModule
         $this->RegisterVariableString('ControlInfo', 'Regelung – Hinweis', '', 19);
         $this->RegisterVariableBoolean('Online', 'Erreichbar', $this->PresBool('Nein', 'Ja'), 83);
 
-        foreach (['Control', 'Regulation', 'ChargePower', 'DischargePower', 'ExternalSetpoint', 'MaxChargePower', 'MaxDischargePower', 'AnkerMode'] as $ident) {
+        foreach (['Control', 'MaxChargePower', 'MaxDischargePower', 'AnkerMode'] as $ident) {
             if ($allow) {
                 $this->EnableAction($ident);
             } else {
@@ -979,7 +978,7 @@ class AnkerLocal extends IPSModule
             }
             $this->ResetRegulator();
         }
-        $this->SetVal('Control', $manual ? self::CONTROL_MANUAL : self::CONTROL_ANKER);
+        $this->SetControlValue($manual ? self::CONTROL_MANUAL : self::CONTROL_ANKER);
 
         if (!$manual) {
             $this->SetBuffer('LastSent', '');
@@ -1000,7 +999,7 @@ class AnkerLocal extends IPSModule
             $this->TryWriteSetpoint(0);
             $this->WriteMode($this->ReadAttributeInteger('AnkerMode'));
             $this->SetBuffer('LastSent', '');
-            $this->SetVal('Control', self::CONTROL_ANKER);
+            $this->SetControlValue(self::CONTROL_ANKER);
             $this->SetVal('Setpoint', 0);
             $this->SetVal('ControlInfo', $info . ' Zurück auf „Anker“ gestellt.');
             $this->LogMessage($info . ' Zurück auf „Anker“ gestellt.', KL_WARNING);
@@ -1350,6 +1349,47 @@ class AnkerLocal extends IPSModule
             : 'bitte stattdessen die Variablen „Entladegrenze (App)“ bzw. „Ladegrenze (App)“ einstellen';
         $this->LogMessage('AnkerLocal: ' . (count($old) > 1 ? 'Die Grenzen ' : 'Die Grenze ') . implode(' und ', $old)
             . ' aus dem Formular ' . (count($old) > 1 ? 'gibt es nicht mehr und wirken' : 'gibt es nicht mehr und wirkt') . ' nicht mehr – ' . $where . '.', KL_NOTIFY);
+    }
+
+    /**
+     * Regelung, Lade-/Entladeleistung und externe Vorgabe: bedienbar mit „Steuerung erlauben“ –
+     * außer bei Option „Bei Anker nur Anzeige“ und Steuerung „Anker“. Darstellung nur bei Änderung neu setzen.
+     */
+    private function ManualVariables(bool $force): void
+    {
+        $active = $this->ReadPropertyBoolean('AllowControl')
+            && !($this->ReadPropertyBoolean('LockWhenAnker') && (int) $this->Val('Control') === self::CONTROL_ANKER);
+        if (!$force && $this->GetBuffer('ManualActive') === ($active ? '1' : '0')) {
+            return;
+        }
+        $this->SetBuffer('ManualActive', $active ? '1' : '0');
+        $range = $this->PowerRange();
+        $minCharge = min($range, max(0, $this->ReadPropertyInteger('MinChargePower')));
+        $minDischarge = min($range, max(0, $this->ReadPropertyInteger('MinDischargePower')));
+        $this->RegisterVariableInteger('Regulation', 'Regelung', $this->PresChoice(self::REG_TEXT, $active), 11);
+        $this->RegisterVariableInteger('ChargePower', 'Ladeleistung', $this->PresPower($minCharge, $range, $active), 12);
+        $this->RegisterVariableInteger('DischargePower', 'Entladeleistung', $this->PresPower($minDischarge, $range, $active), 13);
+        $this->RegisterVariableInteger('ExternalSetpoint', 'Externe Vorgabe', $this->PresPower(-$range, $range, $active), 14);
+        foreach (['Regulation', 'ChargePower', 'DischargePower', 'ExternalSetpoint'] as $ident) {
+            if ($active) {
+                $this->EnableAction($ident);
+            } else {
+                $this->DisableAction($ident);
+            }
+        }
+    }
+
+    /** Steuerung setzen; beim Wechsel Manuell → Anker optional Leistungen auf 0 W, danach Bedienbarkeit anpassen. */
+    private function SetControlValue(int $mode): void
+    {
+        $before = $this->Val('Control');
+        $this->SetVal('Control', $mode);
+        if ($mode === self::CONTROL_ANKER && $before !== null && (int) $before === self::CONTROL_MANUAL
+            && $this->ReadPropertyBoolean('ZeroOnAnker')) {
+            $this->SetVal('ChargePower', 0);
+            $this->SetVal('DischargePower', 0);
+        }
+        $this->ManualVariables(false);
     }
 
     private function RequireControl(): void

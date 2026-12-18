@@ -2,7 +2,7 @@
 
 AnkerLocal ist so gebaut, dass es ohne Umbau eingereicht werden kann.
 
-**Stand:** Kanal Beta, Bundle `io.github.peterchrisben.ankerlocal`, Release 24289 = Build 6 (13.12.2026), davor 24249 = Build 5, 21792 = Build 4. Drei Module: Speicher, SmartMeter, SmartPlug. Namen am 12.12.2026 per Store-Suche geprüft – keine Überschneidung.
+**Stand:** Kanal Beta, Bundle `io.github.peterchrisben.ankerlocal`, Release 24358 = Build 7 (14.12.2026), davor 24289 = Build 6, 24249 = Build 5, 21792 = Build 4. Drei Module: Speicher, SmartMeter, SmartPlug. Namen am 12.12.2026 per Store-Suche geprüft – keine Überschneidung.
 
 ## Vorgesehene Angaben
 

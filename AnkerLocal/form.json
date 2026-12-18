@@ -82,6 +82,20 @@
           "caption": "Bleibt die Netzleistung oder die externe Vorgabe aus: zurück auf „Anker“ stellen (sonst 0 W)"
         },
         {
+          "type": "CheckBox",
+          "name": "LockWhenAnker",
+          "caption": "Bei „Anker“ nur Anzeige"
+        },
+        {
+          "type": "CheckBox",
+          "name": "ZeroOnAnker",
+          "caption": "Bei „Anker“ Leistungen auf 0 W"
+        },
+        {
+          "type": "Label",
+          "caption": "„Bei „Anker“ nur Anzeige“: Regelung, Lade-/Entladeleistung und externe Vorgabe lassen sich dann nur bei „Manuell“ bedienen (Skripte mit ANK_… gehen weiter). „Leistungen auf 0 W“: Beim Wechsel von „Manuell“ auf „Anker“ werden Lade- und Entladeleistung auf 0 W gesetzt."
+        },
+        {
           "type": "RowLayout",
           "items": [
             {

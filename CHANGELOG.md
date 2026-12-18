@@ -5,8 +5,8 @@
 ### Build 8 (18.12.2026)
 
 #### Neu
-- Option **„Bei „Anker“ nur Anzeige“** (ab Werk aus): Regelung, Lade-/Entladeleistung und Externe Vorgabe lassen sich bei Steuerung „Anker“ nicht bedienen, erst wieder bei „Manuell“. Skripte mit `ANK_…` funktionieren weiter. Vorschlag von Penttis.
-- Option **„Bei „Anker“ Leistungen auf 0 W“** (ab Werk aus): Beim Wechsel von „Manuell“ auf „Anker“ (auch durch die App oder den Wächter) werden Lade- und Entladeleistung auf 0 W gesetzt.
+- Option **„Bei Steuerung „Anker“ … nur anzeigen“** (ab Werk aus): Regelung, Lade-/Entladeleistung und Externe Vorgabe lassen sich bei Steuerung „Anker“ nicht bedienen, erst wieder bei „Manuell“. Skripte mit `ANK_…` funktionieren weiter. Vorschlag von Penttis.
+- Option **„Beim Wechsel von „Manuell“ auf „Anker“ … auf 0 W zurücksetzen“** (ab Werk aus): Beim Wechsel von „Manuell“ auf „Anker“ (auch durch die App oder den Wächter) werden Lade- und Entladeleistung auf 0 W gesetzt.
 
 #### Dokumentation
 - README Abschnitt 5 und Einstellungen. Testliste: Entladegrenze aus der App gilt auch bei „Manuell“ (Penttis, 18.12.), Gateway-Auswahl bestätigt, Zählerstände des Smart Meters.

@@ -49,7 +49,7 @@ Tester mit echtem Gerät: Detlev (boni127), Solarbank Max AC, Firmware 1.0.2.23,
 | **Build 6:** Notstrom-Reserve | Bei eingeschalteter Reserve in der App: Reserve in Symcon ändern – kommt sie an? | bei Gelegenheit | ok (Penttis, 14.12.) |
 | **Build 6:** Entladesperre | Variable (z. B. „Wallbox lädt“) als Entladesperre wählen, auf Ja: Speicher geht bei „Manuell → Entladen“ auf 0 W, Hinweis nennt die Variable. | bei Gelegenheit | offen |
 | **Build 6:** Überblick | Oben steht „Akku … % (Grenzen …–… %, Reserve … %)“ passend zur App. | sofort | offen |
-| **Build 8:** Bei „Anker“ nur Anzeige | Häkchen setzen: bei „Anker“ sind Regelung, Lade-/Entladeleistung und Externe Vorgabe nicht bedienbar, bei „Manuell“ schon. Auch in der App ansehen. | sofort | offen |
+| **Build 8:** Bei Steuerung „Anker“ nur anzeigen | Häkchen setzen: bei „Anker“ sind Regelung, Lade-/Entladeleistung und Externe Vorgabe nicht bedienbar, bei „Manuell“ schon. Auch in der App ansehen. | sofort | offen |
 | **Build 8:** Leistungen auf 0 W | Häkchen setzen, Manuell → Anker: Lade- und Entladeleistung stehen auf 0 W. Ohne Häkchen bleiben sie. | sofort | offen |
 | **Build 5:** Übernehmen | Nach dem Update „Änderungen übernehmen“ (auch mit „Steuerung erlauben“): keine Meldung „unbekannte Unterparameter“, Status, Erreichbar usw. zeigen Klartext. | sofort nach dem Update | offen |
 | **Build 5:** Meldung „wieder erreichbar“ | Speicher kurz vom Netz: erst Warnung „nicht erreichbar“, danach „wieder erreichbar – alles läuft wieder (unterbrochen seit …)“ im Meldungsfenster. | bei Gelegenheit | offen |

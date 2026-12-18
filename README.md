@@ -102,8 +102,8 @@ Steht die Steuerung auf „Anker“, bleibt die Regelung stehen, wirkt aber nich
 
 Zwei Optionen im Bereich **Steuerung**, beide ab Werk aus:
 
-- **Bei „Anker“ nur Anzeige:** Regelung, Lade- und Entladeleistung und Externe Vorgabe lassen sich nur bei „Manuell“ bedienen; bei „Anker“ sind es reine Anzeigen. Skripte mit `ANK_…` funktionieren weiter.
-- **Bei „Anker“ Leistungen auf 0 W:** Beim Wechsel von „Manuell“ auf „Anker“ werden Lade- und Entladeleistung auf 0 W gesetzt.
+- **Bei Steuerung „Anker“ … nur anzeigen:** Regelung, Lade- und Entladeleistung und Externe Vorgabe lassen sich nur bei „Manuell“ bedienen; bei „Anker“ sind es reine Anzeigen. Skripte mit `ANK_…` funktionieren weiter.
+- **Beim Wechsel von „Manuell“ auf „Anker“ … auf 0 W zurücksetzen:** Beim Wechsel von „Manuell“ auf „Anker“ werden Lade- und Entladeleistung auf 0 W gesetzt.
 
 Die Variable **Sollleistung am Gerät** zeigt, was gerade wirklich an den Speicher geht (plus = Laden, minus = Entladen), **Regelung – Hinweis** erklärt in einem Satz, warum.
 
@@ -214,8 +214,8 @@ Die Bedien-Variablen (bis „Regelung – Hinweis“) und „Erreichbar“ gibt 
 | Einrichtung | Gerätefamilie | automatisch erkennen |
 | Steuerung | Steuerung erlauben | aus |
 | | Beim Wechsel auf „Manuell“ mit „Pause“ beginnen | an |
-| | Bei „Anker“ nur Anzeige | aus |
-| | Bei „Anker“ Leistungen auf 0 W | aus |
+| | Bei Steuerung „Anker“: Regelung, Leistungen und Vorgabe nur anzeigen | aus |
+| | Beim Wechsel auf „Anker“: Lade-/Entladeleistung auf 0 W zurücksetzen | aus |
 | | Bei ausbleibender Netzleistung / Vorgabe zurück auf „Anker“ | aus (= 0 Watt) |
 | | Externe Vorgabe gilt (Sekunden, 0 = unbegrenzt) | 60 |
 | | Obergrenze der Schieberegler (Watt) | 3500 |

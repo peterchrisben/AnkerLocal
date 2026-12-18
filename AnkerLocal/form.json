@@ -84,16 +84,16 @@
         {
           "type": "CheckBox",
           "name": "LockWhenAnker",
-          "caption": "Bei „Anker“ nur Anzeige"
+          "caption": "Bei Steuerung „Anker“: Regelung, Lade-/Entladeleistung und externe Vorgabe nur anzeigen (bedienbar erst bei „Manuell“)"
         },
         {
           "type": "CheckBox",
           "name": "ZeroOnAnker",
-          "caption": "Bei „Anker“ Leistungen auf 0 W"
+          "caption": "Beim Wechsel von „Manuell“ auf „Anker“: Lade- und Entladeleistung auf 0 W zurücksetzen"
         },
         {
           "type": "Label",
-          "caption": "„Bei „Anker“ nur Anzeige“: Regelung, Lade-/Entladeleistung und externe Vorgabe lassen sich dann nur bei „Manuell“ bedienen (Skripte mit ANK_… gehen weiter). „Leistungen auf 0 W“: Beim Wechsel von „Manuell“ auf „Anker“ werden Lade- und Entladeleistung auf 0 W gesetzt."
+          "caption": "Beide ab Werk aus. Skripte mit ANK_… funktionieren unabhängig davon weiter."
         },
         {
           "type": "RowLayout",

@@ -2,6 +2,15 @@
 
 ## Version 1.0
 
+### Build 9 (31.12.2026)
+
+#### Neu
+- **Anker SOLIX Power Dock** (ab Firmware 1.0.3.0) im Modul „AnkerLocal Speicher“: Das Power Dock wird erkannt und wie eine Solarbank gelesen und gesteuert – laut der offiziellen Anker-Integration hat es dieselbe Registerkarte wie die Max AC. Es ist die Zentrale für bis zu vier Solarbanks und liefert die Werte des ganzen Systems; PV-Werte sind ab Werk angehakt. Ungetestet.
+- **Anker SOLIX P1 Meter** (ab Firmware 3.0.0.2) im Modul „AnkerLocal SmartMeter“: gleiche Register wie der Smart Meter Gen 2; erkannt an der Seriennummer, dann sind nur Leistung gesamt, Bezug, Einspeisung und die Geräteinfo angehakt. Ungetestet.
+
+#### Dokumentation
+- README: Power Dock, P1 Meter; „P1 Meter wird nicht unterstützt“ entfernt. Quelle: Anker-Integration Stand 21.12.2026.
+
 ### Build 8 (18.12.2026)
 
 #### Neu

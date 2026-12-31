@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * AnkerLocal SmartMeter – Anker SOLIX Smart Meter Gen 2 lokal über Modbus TCP (nur lesen).
+ * AnkerLocal SmartMeter – Anker SOLIX Smart Meter Gen 2 und P1 Meter lokal über Modbus TCP (nur lesen).
  *
  * Autor: Peter Chrisben
  * Lizenz: CC BY-NC-SA 4.0
@@ -45,6 +45,7 @@ class AnkerLocalSmartMeter extends IPSModule
 
         $this->RegisterCommon();
         $this->RegisterAttributeInteger('MeterType', 0);   // 0 unbekannt, 1 einphasig, 2 dreiphasig
+        $this->RegisterAttributeBoolean('IsP1', false);    // P1 Meter erkannt: nur Leistung gesamt, Bezug, Einspeisung, Geräteinfo
 
         $this->RegisterTimer('Update', 0, 'ANKM_Update($_IPS[\'TARGET\']);');
     }
@@ -199,8 +200,11 @@ class AnkerLocalSmartMeter extends IPSModule
         return ANKRegisters::METER_VALUES;
     }
 
-    private function DefaultFor($default): bool
+    private function DefaultFor($default, string $ident = ''): bool
     {
+        if ($this->ReadAttributeBoolean('IsP1')) {
+            return in_array($ident, ANKRegisters::P1_VALUES, true);
+        }
         if ($default === 'phase23') {
             return $this->ReadAttributeInteger('MeterType') !== 1;
         }
@@ -212,7 +216,7 @@ class AnkerLocalSmartMeter extends IPSModule
     {
         $catalog = [];
         foreach (ANKRegisters::METER_VALUES as $ident => [$name, $register, $type, $divisor, $kind, $position, $default]) {
-            $catalog[$ident] = [$name, $this->DefaultFor($default)];
+            $catalog[$ident] = [$name, $this->DefaultFor($default, $ident)];
         }
         return $catalog;
     }
@@ -221,7 +225,7 @@ class AnkerLocalSmartMeter extends IPSModule
     {
         $this->RegisterVariableBoolean('Online', 'Erreichbar', $this->PresBool('Nein', 'Ja'), 90);
         foreach (ANKRegisters::METER_VALUES as $ident => [$name, $register, $type, $divisor, $kind, $position, $default]) {
-            $this->KeepVariable($ident, $name, self::ReaderVarType($kind, $divisor), $this->ReaderPresentation($kind), $position, $this->DefaultFor($default));
+            $this->KeepVariable($ident, $name, self::ReaderVarType($kind, $divisor), $this->ReaderPresentation($kind), $position, $this->DefaultFor($default, $ident));
         }
     }
 
@@ -243,6 +247,13 @@ class AnkerLocalSmartMeter extends IPSModule
         $meterType = (int) ($data['MeterType'] ?? 0);
         if (isset(ANKRegisters::METER_TYPES[$meterType]) && $meterType !== $this->ReadAttributeInteger('MeterType')) {
             $this->WriteAttributeInteger('MeterType', $meterType);
+            $this->MaintainVariables();
+        }
+
+        // P1 Meter erkennen – dann sind nur seine Werte von vornherein angehakt
+        $isP1 = ANKRegisters::NameFromSerial((string) ($data['Serial'] ?? ''), ANKRegisters::METER_CODES) === ANKRegisters::P1_NAME;
+        if ($isP1 !== $this->ReadAttributeBoolean('IsP1') && trim((string) ($data['Serial'] ?? '')) !== '') {
+            $this->WriteAttributeBoolean('IsP1', $isP1);
             $this->MaintainVariables();
         }
 

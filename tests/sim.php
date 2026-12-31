@@ -349,6 +349,24 @@ check('Alle anhaken', count(array_filter($all, fn($r) => $r['Show'])), count($al
 $sum = json_decode(ANK_GetSummary($id), true);
 check('GetSummary mit abgewählter Variable', array_key_exists('LoadPower', $sum) && $sum['LoadPower'] === null, true);
 
+echo "7b Power Dock\n";
+FakeAnker::Reset('sb');
+FakeAnker::SetString(10100, 12, 'A17DLSF1234567890');
+[$gwD, $ioD] = Stub_CreateGatewayChain();
+$dock = Stub::CreateInstance($class, [], $gwD);
+ANK_SetConnection($dock, '192.168.1.65', 502, 1);
+check('Update', ANK_Update($dock), true);
+check('Modell erkannt', val($dock, 'Model'), 'Anker SOLIX Power Dock');
+check('Power Dock: PV-Leistung angelegt (Solarbanks am Dock)', val($dock, 'PVPower') !== null, true);
+setProps($dock, ['AllowControl' => true]);
+IPS_RequestAction($dock, 'Control', 1);
+IPS_RequestAction($dock, 'Regulation', 1);
+IPS_RequestAction($dock, 'ChargePower', 1500);
+ANK_Update($dock);
+check('Power Dock: Laden 1500 W (Register 10071 wie Solarbank)', fakeSetpoint($ioD), -1500);
+check('Power Dock: Betriebsart Fremdsteuerung', FakeAnker::$holding[10064], 3);
+unset(Stub::$objects[$dock], Stub::$instances[$dock]);
+
 echo "8 X1-Serie\n";
 FakeAnker::Reset('x1');
 [$gwX, $ioX] = Stub_CreateGatewayChain();

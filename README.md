@@ -4,7 +4,7 @@ Bindet Anker-SOLIX-Speicher **rein lokal** in Symcon ein – über Modbus TCP (M
 
 Dazu kommen zwei kleine Module für den **Smart Meter Gen 2** (Zähler, nur lesen) und den **Smart Plug Gen 2** (Steckdose, lesen und schalten).
 
-**Aktuelle Version:** 1.0 Build 8 (18.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
+**Aktuelle Version:** 1.0 Build 9 (31.12.2026) – Speicher an zwei Solarbank Max AC getestet (Lesen, Laden, Entladen, Rückgabe an Anker), Smart Meter und Smart Plug **noch nicht an einem echten Gerät getestet** (siehe [TODO.md](TODO.md)).
 
 ## Inhalt
 
@@ -30,21 +30,24 @@ Dazu kommen zwei kleine Module für den **Smart Meter Gen 2** (Zähler, nur lese
 | Anker SOLIX Solarbank Max | gleiche Registerkarte, ungetestet |
 | Anker SOLIX XE AC / XE | gleiche Registerkarte, ungetestet |
 | Anker SOLIX Solarbank 4 E5000 Pro | gleiche Registerkarte, ungetestet |
+| Anker SOLIX Power Dock (ab Firmware 1.0.3.0) | gleiche Registerkarte wie die Max AC, ungetestet – Zentrale für bis zu vier Solarbanks, siehe unten |
 | Anker SOLIX X1-Serie (X1-H3.68K-S … X1-H12K-T) | eigene Registerkarte nach dem Anker-Protokoll V1.0.0, ungetestet |
-| Anker SOLIX Smart Meter Gen 2 | eigenes Modul **AnkerLocal SmartMeter** (nur lesen), ungetestet |
+| Anker SOLIX Smart Meter Gen 2 | eigenes Modul **AnkerLocal SmartMeter** (nur lesen), läuft bei einem Tester |
+| Anker SOLIX P1 Meter (ab Firmware 3.0.0.2) | Modul **AnkerLocal SmartMeter** (Leistung gesamt, Bezug, Einspeisung), ungetestet |
 | Anker SOLIX Smart Plug Gen 2 (ab Firmware 0.0.8.4) | eigenes Modul **AnkerLocal SmartPlug** (lesen und schalten), ungetestet |
 
-Die Solarbank- und XE-Speicher haben laut der offiziellen Home-Assistant-Integration von Anker dieselben Register. Die X1 ist ähnlich aufgebaut, kodiert die Werte aber anders und liefert mehr.
+Die Solarbank- und XE-Speicher und das Power Dock haben laut der offiziellen Home-Assistant-Integration von Anker dieselben Register. Die X1 ist ähnlich aufgebaut, kodiert die Werte aber anders und liefert mehr.
 
 Das Modul erkennt das Gerät bei der ersten Abfrage selbst (X1 am Modellnamen, die anderen an der Seriennummer) und legt nur die Variablen an, die es bei diesem Gerät gibt. Bei Speichern ohne eigene PV-Eingänge (Solarbank Max AC, XE AC) sind „PV-Leistung“ und „PV-Ertrag gesamt“ von vornherein abgewählt. Klappt die Erkennung nicht, lässt sich die Gerätefamilie unter **Einrichtung** fest einstellen.
 
 > **Wichtig:** AnkerLocal funktioniert nur mit Geräten, die Anker für die **lokale Steuerung per Modbus TCP** freigegeben hat – genau die Geräte in der Tabelle oben. Ob dein Gerät es kann, siehst du in der Anker-App: Gibt es unter Einstellungen → Steuerung durch Drittanbieter (Three-Party Control Settings) den Punkt **Modbus TCP** (bei der X1 in der Anker SOLIX Professional App), geht es. Fehlt der Punkt, kann das Gerät es nicht – daran kann auch ein Symcon-Modul nichts ändern.
 
+**Power Dock:** Das Power Dock verbindet bis zu vier Solarbanks zu einem System. Laut Anker ist es die Zentrale des ganzen Systems: Eine Instanz **AnkerLocal Speicher** auf die IP-Adresse des Power Docks zeigt die Werte des Verbunds und steuert ihn – mit denselben Variablen wie bei einer einzelnen Solarbank. Darüber sollen auch Solarbanks erreichbar sein, die allein kein Modbus können (Solarbank E1600, Solarbank 2 Pro/Plus/AC, Solarbank 3 Pro). In der Anker-App wird Modbus TCP auf der Seite „Home Setup“ des Power Docks eingeschaltet. Ob Speicher im Verbund zusätzlich direkt angesprochen werden sollten, ist noch nicht geklärt – im Zweifel nur das Power Dock steuern.
+
 **Nicht unterstützt** (kein lokales Modbus vom Hersteller):
 
-- Solarbank E1600 (erste Generation), Solarbank 2 und Solarbank 3 (alle Ausführungen)
+- Solarbank E1600 (erste Generation), Solarbank 2 und Solarbank 3 (alle Ausführungen) – außer über ein Power Dock
 - Power Stations (SOLIX F-, C- und weitere Serien)
-- Anker P1 Meter
 
 Für diese Geräte gibt es im Module Store das Modul **„Anker Solix“**, das über die Anker-Cloud arbeitet.
 
@@ -269,12 +272,12 @@ Alle Schreibfunktionen verlangen das Häkchen „Steuerung erlauben“.
 
 ## Fehlersuche
 
-- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 8) vom 18.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
+- Ganz unten im Instanz-Formular steht die installierte Version, z. B. „AnkerLocal 1.0 (Build 9) vom 31.12.2026“. Stimmt sie nach einem Update nicht, das Formular schließen und neu öffnen bzw. in der Modulverwaltung erneut aktualisieren.
 - Rechtsklick auf die Instanz → **Debug** zeigt jede Anfrage, jede Antwort und jeden Schreibbefehl. Bei Problemen bitte diesen Ausschnitt mitschicken.
 
 ## 11 Smart Meter Gen 2
 
-Modul **AnkerLocal SmartMeter** für den Anker SOLIX Smart Meter Gen 2. Es liest nur – geschrieben wird an den Zähler nichts.
+Modul **AnkerLocal SmartMeter** für den Anker SOLIX Smart Meter Gen 2 und den **P1 Meter** (ab Firmware 3.0.0.2). Der P1 Meter liefert nur Leistung gesamt, Bezug und Einspeisung; das Modul erkennt ihn an der Seriennummer und hakt dann nur diese Werte an. Es liest nur – geschrieben wird an den Zähler nichts.
 
 **Wozu?** Damit die Werte des Zählers in Symcon stehen: zum Anzeigen, Archivieren, für die Energieauswertung oder für eigene Logik (z. B. Wallbox-Überschuss). Für Nulleinspeisung mit dem Anker-Zähler braucht es das Modul nicht – das macht der Speicher bei Steuerung „Anker“ selbst (siehe „Brauche ich die Netzregelung?“ in Abschnitt 5).
 

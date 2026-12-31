@@ -215,6 +215,30 @@ check('Strom L1', val($m1, 'CurrentL1'), -2.0);
 check('Spannung L1', val($m1, 'VoltageL1'), 230.5);
 check('Leistungsfaktor', val($m1, 'PowerFactor'), 0.985);
 
+echo "M5b P1 Meter\n";
+FakeAnker::ResetMeter(1, 'AZVE33N1234567890');
+[$gwP1, $sockP1] = Stub_CreateGatewayChain();
+$p1 = Stub::CreateInstance('AnkerLocalSmartMeterSim', [], $gwP1);
+ANKM_SetConnection($p1, '192.168.1.62', 502, 1);
+check('Update', ANKM_Update($p1), true);
+check('Modell P1 Meter', val($p1, 'Model'), 'Anker SOLIX P1 Meter');
+check('Leistung gesamt', val($p1, 'Power'), -460);
+check('Bezug / Einspeisung gesamt', [val($p1, 'ImportEnergy'), val($p1, 'ExportEnergy')], [12345.6, 6543.2]);
+check('Phasen nicht angelegt', [val($p1, 'PowerL1'), val($p1, 'PowerL2')], [null, null]);
+check('Zählertyp nicht angelegt', val($p1, 'MeterType'), null);
+$rows = [];
+foreach (json_decode(Stub::$instances[$p1]->GetConfigurationForm(), true)['elements'] as $e) {
+    if (($e['name'] ?? '') === 'PanelValues') {
+        foreach ($e['items'] as $it) {
+            if (($it['name'] ?? '') === 'ValueSelection') {
+                $rows = array_column($it['values'], 'Show', 'Ident');
+            }
+        }
+    }
+}
+check('Liste: nur P1-Werte angehakt', array_keys(array_filter($rows)), ['Power', 'ImportEnergy', 'ExportEnergy', 'Model', 'Serial', 'Firmware']);
+FakeAnker::ResetMeter(2);
+
 echo "M6 Zähler nicht erreichbar und wieder da\n";
 FakeAnker::$silent = true;
 Stub::$log = [];

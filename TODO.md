@@ -68,6 +68,21 @@ Tester mit echtem Gerät: Detlev (boni127), Solarbank Max AC, Firmware 1.0.2.23,
 | 2. Kanal | Liefert der zweite Messkanal etwas? Wofür nutzt Anker ihn? | bei Gelegenheit | offen |
 | Zusammen mit dem Speicher | Stört die Abfrage des Zählers die Regelung des Speichers bei Steuerung „Anker“ nicht? | bei Gelegenheit | offen |
 
+## Power Dock (AnkerLocal Speicher, Build 9)
+
+| Was | Wie prüfen | Wann | Status |
+|---|---|---|---|
+| Erkennung | Instanz auf die IP des Power Docks (Modbus TCP in der App unter „Home Setup“): „Verbindung prüfen“ zeigt „Anker SOLIX Power Dock“. | sofort | offen – noch kein Tester |
+| Werte | Ladezustand, PV, Netz, Haus mit der App vergleichen – Werte des ganzen Systems? | sofort | offen |
+| Steuern | Manuell → Laden/Entladen: folgt das ganze System? | bei Gelegenheit | offen |
+
+## P1 Meter (AnkerLocal SmartMeter, Build 9)
+
+| Was | Wie prüfen | Wann | Status |
+|---|---|---|---|
+| Erkennung | „Verbindung prüfen“ zeigt „Anker SOLIX P1 Meter“, nur Leistung gesamt/Bezug/Einspeisung angehakt. | sofort | offen – noch kein Tester |
+| Vorzeichen | Einspeisung negativ, Bezug positiv? | Tag mit Sonne | offen |
+
 ## Smart Plug Gen 2 (AnkerLocal SmartPlug)
 
 | Was | Wie prüfen | Wann | Status |

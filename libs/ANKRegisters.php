@@ -9,7 +9,7 @@ declare(strict_types=1);
  *
  * Zwei Gerätefamilien mit gleicher Grundstruktur, aber unterschiedlicher Kodierung:
  *
- *  „sb“  Solarbank Max AC, Solarbank Max, XE AC, XE, Solarbank 4 E5000 Pro
+ *  „sb“  Solarbank Max AC, Solarbank Max, XE AC, XE, Solarbank 4 E5000 Pro, Power Dock (System-Zentrale, gleiche Registerkarte)
  *        Quellen: offizielle Home-Assistant-Integration anker-charging/ha-anker-solix-official
  *        (Commit 33e5813, 29.10.2026, config/*.yaml) und evcc-Template anker-solix-solarbank-max-ac.
  *        32-Bit-Werte: höherwertiges Wort zuerst. Texte: höherwertiges Byte zuerst. Zähler ×0,1 kWh.
@@ -247,7 +247,12 @@ final class ANKRegisters
         'DRE4' => ['Anker SOLIX XE', true],
         'E3DS' => ['Anker SOLIX XE', true],
         'DN7M' => ['Anker SOLIX Solarbank 4 E5000 Pro', true],
-        'DPM4' => ['Anker SOLIX Solarbank 4 E5000 Pro', true]
+        'DPM4' => ['Anker SOLIX Solarbank 4 E5000 Pro', true],
+        // Power Dock: Zentrale für bis zu vier Solarbanks, liefert die Werte des ganzen Systems.
+        // Registerkarte laut Anker-Integration (config/2d753aa1…yaml, Stand 21.12.2026) identisch mit der Max AC.
+        'DLSF' => ['Anker SOLIX Power Dock', true],
+        'DKL5' => ['Anker SOLIX Power Dock', true],
+        'DM4F' => ['Anker SOLIX Power Dock', true]
     ];
 
     public static function Profile(string $family): array
@@ -328,7 +333,17 @@ final class ANKRegisters
     ];
 
     /** Produktkürzel aus der Seriennummer des Zählers */
-    public const METER_CODES = ['DNSL' => 'Anker SOLIX Smart Meter Gen 2', 'DNSM' => 'Anker SOLIX Smart Meter Gen 2'];
+    public const METER_CODES = [
+        'DNSL' => 'Anker SOLIX Smart Meter Gen 2',
+        'DNSM' => 'Anker SOLIX Smart Meter Gen 2',
+        // P1 Meter ab Firmware 3.0.0.2 (Anker-Integration config/1a190d08…yaml, Stand 21.12.2026): gleiche Register, aber nur diese Werte
+        'E33N' => 'Anker SOLIX P1 Meter',
+        'DMGU' => 'Anker SOLIX P1 Meter'
+    ];
+
+    /** Name des P1 Meters (aus METER_CODES) und die Werte, die er liefert */
+    public const P1_NAME = 'Anker SOLIX P1 Meter';
+    public const P1_VALUES = ['Power', 'ImportEnergy', 'ExportEnergy', 'Model', 'Serial', 'Firmware'];
 
     // ================================================================ Smart Plug Gen 2
     // Quelle: offizielle Home-Assistant-Integration, config/575f7939…yaml (Commit 4fc7535, 24.11.2026),

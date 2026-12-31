@@ -87,7 +87,7 @@ final class FakeAnker
     }
 
     /** Smart Meter Gen 2: $type 1 = einphasig, 2 = dreiphasig */
-    public static function ResetMeter(int $type): void
+    public static function ResetMeter(int $type, string $serial = 'AZVDNSM1234567890'): void
     {
         self::$family = 'meter';
         self::$input = [];
@@ -114,7 +114,7 @@ final class FakeAnker
         // Firmware 1.2.3.4 (ein Byte je Stelle)
         self::$input[10696] = (1 << 8) | 2;
         self::$input[10697] = (3 << 8) | 4;
-        self::SetString(10702, 10, 'AZVDNSM1234567890');
+        self::SetString(10702, 10, $serial);
     }
 
     /** Smart Plug Gen 2 mit Firmware $firmware */

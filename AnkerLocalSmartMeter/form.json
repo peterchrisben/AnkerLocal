@@ -13,7 +13,7 @@
       "items": [
         {
           "type": "Label",
-          "caption": "Für den Anker SOLIX Smart Meter Gen 2. Vorher in der Anker-App beim Zähler „Modbus TCP“ einschalten; dort steht auch seine IP-Adresse."
+          "caption": "Für den Anker SOLIX Smart Meter Gen 2 und den P1 Meter (ab Firmware 3.0.0.2). Vorher in der Anker-App beim Zähler „Modbus TCP“ einschalten; dort steht auch seine IP-Adresse."
         },
         {
           "type": "Label",

@@ -43,7 +43,7 @@ final class ANKRegisters
     public const X1_MODEL_COUNT = 10;
 
     public const FAMILY_NAMES = [
-        self::FAMILY_SB => 'Solarbank / XE',
+        self::FAMILY_SB => 'Solarbank / XE / Power Dock',
         self::FAMILY_X1 => 'X1'
     ];
 
